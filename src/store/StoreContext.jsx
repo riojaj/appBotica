@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useReducer, useState, useCallback } from 'react'
 import { initialState } from '../data/seed'
 import { stockLevel, nowHM, uid, dayIndex, money, moneyC, r2 } from '../utils/format'
+import { playSound, unlockAudio } from '../utils/sound'
 
 const KEY = 'botica_state_v1'
 const Ctx = createContext(null)
@@ -224,21 +225,44 @@ export function StoreProvider({ children }) {
         } catch { /* almacenamiento lleno o bloqueado */ }
     }, [state])
 
-    const notify = useCallback((t) => setToast({ id: uid(), tipo: 'ok', ...t }), [])
+    useEffect(() => {
+        if (state.settings?.sonido === false) return
+        const unlock = () => unlockAudio()
+        window.addEventListener('pointerdown', unlock, { once: true, passive: true })
+        window.addEventListener('keydown', unlock, { once: true })
+        return () => {
+            window.removeEventListener('pointerdown', unlock)
+            window.removeEventListener('keydown', unlock)
+        }
+    }, [state.settings?.sonido])
+
+    const sound = useCallback((type = 'tap', enabled = state.settings?.sonido !== false) => {
+        if (enabled) playSound(type)
+    }, [state.settings?.sonido])
+
+    const notify = useCallback((t) => {
+        const { silencio = false, ...rest } = t || {}
+        const next = { id: uid(), tipo: 'ok', ...rest }
+        setToast(next)
+        if (silencio || state.settings?.sonido === false) return
+        if (next.tipo === 'warn') playSound('warning')
+        else if (next.tipo === 'error') playSound('error')
+        else playSound('success')
+    }, [state.settings?.sonido])
     const closeToast = useCallback(() => setToast(null), [])
     const act = (type, payload = {}) => dispatch({ type, id: uid(), hora: nowHM(), ...payload })
 
     const api = {
-        state, toast, notify, closeToast,
+        state, toast, notify, closeToast, sound,
         login: (remember) => act('LOGIN', { remember }),
-        logout: () => act('LOGOUT'),
+        logout: () => { act('LOGOUT'); sound('close') },
         addProduct: (producto) => act('ADD_PRODUCT', { producto: { ...producto, id: uid() } }),
         restock: (productId, qty) => act('RESTOCK', { productId, qty }),
         addClient: (cliente) => act('ADD_CLIENT', { cliente: { ...cliente, id: uid(), compras: 0, total: 0 } }),
         addProvider: (proveedor) => act('ADD_PROVIDER', { proveedor: { ...proveedor, id: uid(), catalogo: 0, estado: 'Activo' } }),
         addManufacturer: (fabricante) => act('ADD_MANUFACTURER', { fabricante: { ...fabricante, id: uid(), productos: 0 } }),
-        completeSale: (venta) => act('SALE', { venta, dia: dayIndex() }),
-        dismissAlert: (alertId) => act('DISMISS_ALERT', { alertId }),
+        completeSale: (venta) => { act('SALE', { venta, dia: dayIndex() }); sound('sale') },
+        dismissAlert: (alertId) => { act('DISMISS_ALERT', { alertId }); sound('tap') },
         cerrarCaja: () => act('CAJA_CERRAR'),
         abrirCaja: (inicial) => act('CAJA_ABRIR', { inicial }),
         movimiento: (tipo, metodo, monto) => act('CAJA_MOV', { tipo, metodo, monto }),

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Search, Package, Plus, Minus, Trash2, ShoppingCart, ChevronRight, ShieldCheck, Banknote, Smartphone, CreditCard, Check, Download, FileText, Sparkles } from 'lucide-react'
 import { useStore } from '../store/StoreContext'
 import { METODOS } from '../data/seed'
-import { money, nowHM, r2, download, beep } from '../utils/format'
+import { money, nowHM, r2, download } from '../utils/format'
 import PageHead from '../components/PageHead'
 import Modal from '../components/Modal'
 import Stepper from '../components/Stepper'
@@ -14,7 +14,7 @@ const btnPrimary = 'inline-flex h-10 min-h-[44px] min-w-[44px] items-center just
 const btnGhost = 'inline-flex h-10 min-h-[44px] min-w-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line bg-white px-4 text-xs font-bold text-ink transition hover:bg-[#f6f8fd] active:translate-y-px disabled:opacity-50 md:min-h-0 md:min-w-0'
 
 export default function NuevaVenta() {
-  const { state, notify, completeSale } = useStore()
+  const { state, notify, completeSale, sound } = useStore()
   const { products, caja, boleta, settings } = state
 
   const [q, setQ] = useState('')
@@ -52,24 +52,29 @@ export default function NuevaVenta() {
     if (!settings.aviso || cart.length === 0 || paso === 2) return
     const t = setTimeout(() => {
       if (settings.visual) notify({ tipo: 'warn', titulo: 'Tienes una venta sin finalizar...', texto: 'Hay productos en el carrito esperando el cobro.' })
-      if (settings.sonido) beep()
+      else if (settings.sonido) sound('warning')
     }, settings.minutos * 60000)
     return () => clearTimeout(t)
-  }, [cart, paso, settings, notify])
+  }, [cart, paso, settings, notify, sound])
 
   const enCarrito = (id) => cart.find((c) => c.id === id)?.qty || 0
 
   const agregar = (p) => {
     if (enCarrito(p.id) >= p.stock) return notify({ tipo: 'warn', titulo: 'Stock insuficiente', texto: `Solo hay ${p.stock} unidades de ${p.nombre}.` })
+    sound('add')
     setCart((c) => (c.some((x) => x.id === p.id) ? c.map((x) => (x.id === p.id ? { ...x, qty: x.qty + 1 } : x)) : [...c, { id: p.id, qty: 1 }]))
   }
   const cambiar = (p, delta) => {
     const n = enCarrito(p.id) + delta
     if (n > p.stock) return notify({ tipo: 'warn', titulo: 'Stock insuficiente', texto: `Solo hay ${p.stock} unidades.` })
     if (n < 1) return quitar(p.id)
+    sound('tap')
     setCart((c) => c.map((x) => (x.id === p.id ? { ...x, qty: n } : x)))
   }
-  const quitar = (id) => setCart((c) => c.filter((x) => x.id !== id))
+  const quitar = (id) => {
+    sound('remove')
+    setCart((c) => c.filter((x) => x.id !== id))
+  }
 
   const porCodigo = (e) => {
     e.preventDefault()
@@ -87,13 +92,18 @@ export default function NuevaVenta() {
     setRecibido('')
     setMetodo('Efectivo')
     setPaso(1)
+    sound('step')
   }
 
   const confirmar = () => {
     let rec = total
     if (metodo === 'Efectivo') {
       rec = parseFloat(recibido)
-      if (Number.isNaN(rec) || rec < total) return setErrorCobro(`El monto recibido debe ser al menos ${money(total)}.`)
+      if (Number.isNaN(rec) || rec < total) {
+        setErrorCobro(`El monto recibido debe ser al menos ${money(total)}.`)
+        sound('error')
+        return
+      }
     }
     const venta = {
       id: Date.now(), boleta: numeroBoleta, hora: nowHM(), metodo, total, recibido: rec, vuelto: r2(rec - total),
@@ -105,10 +115,17 @@ export default function NuevaVenta() {
   }
 
   const nueva = () => {
+    sound('step')
     setCart([]); setRecibo(null); setRecibido(''); setErrorCobro(''); setPaso(0)
   }
 
+  const volver = () => {
+    setPaso(0)
+    sound('step')
+  }
+
   const bajarBoleta = () => {
+    sound('tap')
     const l = recibo
     const txt = [
       `${settings.negocio.nombre} · RUC ${settings.negocio.ruc}`,
@@ -145,7 +162,7 @@ export default function NuevaVenta() {
               <Search size={15} aria-hidden="true" />
               <input className="min-h-[44px] min-w-0 flex-1 border-0 bg-transparent text-[13px] placeholder:text-placeholder md:min-h-0" placeholder="Busca por nombre, marca o código…" aria-label="Buscar productos" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
-            <button className={btnGhost} onClick={() => setCodigoOpen((o) => !o)}><Package size={14} /> Ingresar código</button>
+            <button className={btnGhost} onClick={() => { setCodigoOpen((o) => !o); sound('tap') }}><Package size={14} /> Ingresar código</button>
           </div>
 
           {codigoOpen && (
@@ -160,7 +177,7 @@ export default function NuevaVenta() {
               <strong className="text-[13px]">Productos frecuentes</strong>
               <small className="text-muted">{lista.length} productos encontrados</small>
             </div>
-            <button className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-[10px] font-bold text-primary md:min-h-0 md:min-w-0" onClick={() => setSoloDisp((s) => !s)}>{soloDisp ? 'Solo disponibles' : 'Mostrar todos'}</button>
+            <button className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-[10px] font-bold text-primary md:min-h-0 md:min-w-0" onClick={() => { setSoloDisp((s) => !s); sound('tap') }}>{soloDisp ? 'Solo disponibles' : 'Mostrar todos'}</button>
           </div>
 
           <div className="flex flex-col gap-4">
@@ -192,7 +209,7 @@ export default function NuevaVenta() {
               <strong className="block text-[13px]">Venta en curso</strong>
               <small className="text-muted">{unidades} unidad{unidades !== 1 ? 'es' : ''}</small>
             </div>
-            {lines.length > 0 && <button className="ml-auto inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-xs font-bold text-red-600 md:min-h-0 md:min-w-0" onClick={() => setCart([])}>Vaciar</button>}
+            {lines.length > 0 && <button className="ml-auto inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-xs font-bold text-red-600 md:min-h-0 md:min-w-0" onClick={() => { setCart([]); sound('remove') }}>Vaciar</button>}
           </div>
 
           {lines.length === 0 && <div className="flex items-center justify-center gap-2 p-6 text-xs text-muted">Agrega productos para iniciar la venta.</div>}
@@ -233,7 +250,7 @@ export default function NuevaVenta() {
       <div className="h-28 md:hidden" aria-hidden="true" />
 
       {paso === 1 && (
-        <Modal title="Confirmar el cobro" subtitle={`Boleta ${numeroBoleta} · Cobro de demostración`} onClose={() => setPaso(0)} width={460}>
+        <Modal title="Confirmar el cobro" subtitle={`Boleta ${numeroBoleta} · Cobro de demostración`} onClose={volver} width={460}>
           <div className="mb-4 rounded-xl border border-line p-2"><Stepper current={1} /></div>
           <div className="mb-4 flex items-center justify-between rounded-xl bg-gradient-to-r from-sidebar to-primary-dark px-4 py-4 text-xs font-semibold text-white md:px-6"><span>Total a cobrar</span><strong className="text-[22px]">{money(total)}</strong></div>
 
@@ -242,7 +259,7 @@ export default function NuevaVenta() {
             {METODOS.map((m) => {
               const Icon = ICONOS[m]
               return (
-                <button key={m} className={`flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-lg border p-4 text-xs font-semibold md:min-h-0 md:min-w-0 ${metodo === m ? 'border-primary bg-[#f0f5ff] text-primary-dark' : 'border-line bg-white'}`} onClick={() => { setMetodo(m); setErrorCobro('') }} aria-pressed={metodo === m}>
+                <button key={m} className={`flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-lg border p-4 text-xs font-semibold md:min-h-0 md:min-w-0 ${metodo === m ? 'border-primary bg-[#f0f5ff] text-primary-dark' : 'border-line bg-white'}`} onClick={() => { setMetodo(m); setErrorCobro(''); sound('tap') }} aria-pressed={metodo === m}>
                   <Icon size={14} aria-hidden="true" /> <span className="flex-1 text-left">{m}</span> {metodo === m && <Check size={14} className="text-primary-dark" aria-hidden="true" />}
                 </button>
               )
@@ -267,7 +284,7 @@ export default function NuevaVenta() {
           {errorCobro && <p className="mt-2 text-[11px] font-normal not-italic text-red-600">{errorCobro}</p>}
 
           <div className="mt-6 flex flex-col gap-4 border-t border-line pt-4 sm:flex-row sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
-            <button className={btnGhost} onClick={() => setPaso(0)}>Volver al carrito</button>
+            <button className={btnGhost} onClick={volver}>Volver al carrito</button>
             <button className={btnPrimary} onClick={confirmar}>Confirmar cobro <ChevronRight size={14} aria-hidden="true" /></button>
           </div>
         </Modal>

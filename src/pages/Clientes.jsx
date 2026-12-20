@@ -58,7 +58,7 @@ function ClienteModal({ onClose }) {
 }
 
 export default function Clientes() {
-  const { state } = useStore()
+  const { state, sound } = useStore()
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
 
@@ -76,7 +76,7 @@ export default function Clientes() {
   return (
     <>
       <PageHead eyebrow="DIRECTORIO" title="Clientes" sub="Consulta el historial y los datos de tus clientes.">
-        <button className={btnPrimary} onClick={() => setOpen(true)}><Plus size={14} /> Nuevo cliente</button>
+        <button className={btnPrimary} onClick={() => { setOpen(true); sound('open') }}><Plus size={14} /> Nuevo cliente</button>
       </PageHead>
 
       <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">

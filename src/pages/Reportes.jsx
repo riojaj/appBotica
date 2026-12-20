@@ -47,7 +47,7 @@ function ProgramarModal({ onClose }) {
 }
 
 export default function Reportes() {
-  const { state } = useStore()
+  const { state, sound } = useStore()
   const [tipo, setTipo] = useState('sanitario')
   const [mes, setMes] = useState(`${MESES[new Date().getMonth()]} ${new Date().getFullYear()}`)
   const [open, setOpen] = useState(false)
@@ -63,7 +63,7 @@ export default function Reportes() {
   return (
     <>
       <PageHead eyebrow="ANÁLISIS" title="Reportes" sub="Consulta información clave para tomar mejores decisiones.">
-        <button className={btnPrimary} onClick={() => setOpen(true)}><Plus size={14} /> Programar reporte</button>
+        <button className={btnPrimary} onClick={() => { setOpen(true); sound('open') }}><Plus size={14} /> Programar reporte</button>
       </PageHead>
 
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 print:hidden">

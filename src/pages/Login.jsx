@@ -8,7 +8,7 @@ const inputCls = 'h-10 min-h-[44px] min-w-[44px] w-full rounded-lg border border
 const btnPrimaryFull = 'inline-flex h-12 min-h-[44px] min-w-[44px] w-full items-center justify-center gap-2 rounded-lg border border-transparent bg-primary px-6 text-[13px] font-bold text-white shadow-[0_6px_14px_rgba(37,99,255,0.28)] transition hover:bg-primary-dark active:translate-y-px disabled:opacity-50'
 
 export default function Login() {
-  const { login, notify } = useStore()
+  const { login, notify, sound } = useStore()
   const nav = useNavigate()
   const [email, setEmail] = useState(DEMO.email)
   const [pass, setPass] = useState(DEMO.pass)
@@ -29,6 +29,7 @@ export default function Login() {
       } else {
         setError('Correo o contraseña incorrectos.')
         setLoading(false)
+        sound('error')
       }
     }, 450)
   }
@@ -70,7 +71,7 @@ export default function Login() {
             <span className="text-[11px] font-bold text-[#334155]">Contraseña</span>
             <div className="relative">
               <input className={`${inputCls} pr-12`} type={show ? 'text' : 'password'} value={pass} onChange={(e) => setPass(e.target.value)} required />
-              <button type="button" className="absolute top-1/2 right-1 grid min-h-[44px] min-w-[44px] -translate-y-1/2 place-items-center border-0 bg-transparent p-2 text-muted md:min-h-0 md:min-w-0" onClick={() => setShow((s) => !s)} aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={show}>
+              <button type="button" className="absolute top-1/2 right-1 grid min-h-[44px] min-w-[44px] -translate-y-1/2 place-items-center border-0 bg-transparent p-2 text-muted md:min-h-0 md:min-w-0" onClick={() => { setShow((s) => !s); sound('tap') }} aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={show}>
                 {show ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
               </button>
             </div>
@@ -78,7 +79,7 @@ export default function Login() {
 
           <div className="flex flex-wrap items-center justify-between gap-4">
             <label className="inline-flex min-h-[44px] items-center gap-2 text-xs font-semibold text-primary">
-              <input className="h-4 w-4 accent-primary" type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Recordarme
+              <input className="h-4 w-4 accent-primary" type="checkbox" checked={remember} onChange={(e) => { setRemember(e.target.checked); sound('tap') }} /> Recordarme
             </label>
             <button type="button" className="min-h-[44px] min-w-[44px] text-[10px] font-bold text-primary md:min-h-0 md:min-w-0" onClick={() => notify({ tipo: 'warn', titulo: 'Recuperar contraseña', texto: 'Pide a tu administrador que restablezca tu acceso.' })}>
               ¿Olvidaste tu contraseña?

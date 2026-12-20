@@ -38,20 +38,3 @@ export function download(filename, text, type = 'text/plain') {
 
 export const toCSV = (rows) =>
   rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
-
-export function beep() {
-  try {
-    const C = window.AudioContext || window.webkitAudioContext
-    const ctx = new C()
-    const o = ctx.createOscillator()
-    const g = ctx.createGain()
-    o.connect(g)
-    g.connect(ctx.destination)
-    o.frequency.value = 660
-    g.gain.setValueAtTime(0.0001, ctx.currentTime)
-    g.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.02)
-    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4)
-    o.start()
-    o.stop(ctx.currentTime + 0.4)
-  } catch { /* sin audio */ }
-}

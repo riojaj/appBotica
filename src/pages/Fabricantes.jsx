@@ -41,14 +41,14 @@ function FabricanteModal({ onClose }) {
 }
 
 export default function Fabricantes() {
-  const { state } = useStore()
+  const { state, sound } = useStore()
   const nav = useNavigate()
   const [open, setOpen] = useState(false)
 
   return (
     <>
       <PageHead eyebrow="CATÁLOGO" title="Fabricantes" sub="Gestiona los laboratorios asociados a tus productos.">
-        <button className={btnPrimary} onClick={() => setOpen(true)}><Plus size={14} /> Nuevo fabricante</button>
+        <button className={btnPrimary} onClick={() => { setOpen(true); sound('open') }}><Plus size={14} /> Nuevo fabricante</button>
       </PageHead>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">

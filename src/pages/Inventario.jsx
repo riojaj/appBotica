@@ -132,7 +132,7 @@ function ProveedorModal({ onClose }) {
 }
 
 export default function Inventario() {
-  const { state } = useStore()
+  const { state, sound } = useStore()
   const [params, setParams] = useSearchParams()
   const fab = params.get('fab')
   const [tab, setTab] = useState('productos')
@@ -161,7 +161,7 @@ export default function Inventario() {
   return (
     <>
       <PageHead eyebrow="CATÁLOGO" title="Inventario" sub="Controla productos, lotes y niveles de stock.">
-        <button className={btnPrimary} onClick={() => setModal('producto')}><Plus size={14} /> Nuevo producto</button>
+        <button className={btnPrimary} onClick={() => { setModal('producto'); sound('open') }}><Plus size={14} /> Nuevo producto</button>
       </PageHead>
 
       <div className="mb-6 flex w-full gap-2 overflow-x-auto rounded-xl border border-line bg-white p-2 sm:inline-flex sm:w-auto">
@@ -216,7 +216,7 @@ export default function Inventario() {
         <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
           <div className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-start md:p-6">
             <div><h3 className="text-base font-semibold">Proveedores</h3><small className="text-muted">Directorio de abastecimiento</small></div>
-            <button className={btnGhost} onClick={() => setModal('proveedor')}><Plus size={14} /> Agregar proveedor</button>
+            <button className={btnGhost} onClick={() => { setModal('proveedor'); sound('open') }}><Plus size={14} /> Agregar proveedor</button>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-xs [&_tbody_tr:last-child_td]:border-b-0">

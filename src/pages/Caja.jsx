@@ -40,10 +40,11 @@ function MovimientoModal({ onClose }) {
 }
 
 export default function Caja() {
-  const { state, cerrarCaja, abrirCaja, notify } = useStore()
+  const { state, cerrarCaja, abrirCaja, notify, sound } = useStore()
   const { caja, user } = state
   const [modal, setModal] = useState(null) // 'mov' | 'cerrar'
   const [inicial, setInicial] = useState('100')
+  const cerrarModal = () => { setModal(null); sound('close') }
 
   const ingresos = Object.values(caja.porMetodo).reduce((a, b) => a + b, 0)
   const mayor = Math.max(...Object.values(caja.porMetodo), 1)
@@ -78,7 +79,7 @@ export default function Caja() {
                 <div className="rounded-lg border border-line px-4 py-2"><small className="text-[9px] text-muted">Ingresos</small><strong className="text-xs">{moneyC(ingresos)}</strong></div>
                 <div className="rounded-lg border border-line px-4 py-2"><small className="text-[9px] text-muted">Inicial</small><strong className="text-xs">{moneyC(caja.inicial)}</strong></div>
               </div>
-              <button className="inline-flex h-10 min-h-[44px] min-w-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[#fbd0d0] bg-[#fff1f1] px-4 text-xs font-bold text-red-700 transition active:translate-y-px md:min-h-0 md:min-w-0" onClick={() => setModal('cerrar')}>Cerrar caja</button>
+              <button className="inline-flex h-10 min-h-[44px] min-w-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[#fbd0d0] bg-[#fff1f1] px-4 text-xs font-bold text-red-700 transition active:translate-y-px md:min-h-0 md:min-w-0" onClick={() => { setModal('cerrar'); sound('open') }}>Cerrar caja</button>
             </>
           ) : (
             <form onSubmit={abrir} className="mt-4 flex flex-col gap-4">
@@ -93,7 +94,7 @@ export default function Caja() {
         <section className="col-span-12 rounded-2xl border border-line bg-white p-4 shadow-card md:p-6 lg:col-span-6">
           <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div><h3 className="text-xl font-semibold">Movimientos del día</h3><small className="text-muted">Resumen por método de pago</small></div>
-            <button className={btnGhost} disabled={!caja.abierta} onClick={() => setModal('mov')}><Plus size={14} aria-hidden="true" /> Movimiento</button>
+            <button className={btnGhost} disabled={!caja.abierta} onClick={() => { setModal('mov'); sound('open') }}><Plus size={14} aria-hidden="true" /> Movimiento</button>
           </div>
           {METODOS.map((m) => (
             <div className="mt-4 text-xs first:mt-0" key={m}>
@@ -104,12 +105,12 @@ export default function Caja() {
         </section>
       </div>
 
-      {modal === 'mov' && <MovimientoModal onClose={() => setModal(null)} />}
+      {modal === 'mov' && <MovimientoModal onClose={cerrarModal} />}
       {modal === 'cerrar' && (
-        <Modal title="¿Cerrar la caja?" subtitle="No podrás registrar ventas hasta abrir un nuevo turno." onClose={() => setModal(null)} width={400}>
+        <Modal title="¿Cerrar la caja?" subtitle="No podrás registrar ventas hasta abrir un nuevo turno." onClose={cerrarModal} width={400}>
           <div className="rounded-xl bg-page p-4"><small className="text-[9px] font-bold tracking-[0.08em] text-muted">SALDO ESPERADO</small><strong className="text-[28px] tracking-[-0.02em]">{moneyC(saldo(caja))}</strong></div>
           <div className="mt-4 flex flex-col gap-4 border-t border-line pt-4 sm:flex-row sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
-            <button className={btnGhost} onClick={() => setModal(null)}>Cancelar</button>
+            <button className={btnGhost} onClick={cerrarModal}>Cancelar</button>
             <button className="inline-flex h-10 min-h-[44px] min-w-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent bg-red-600 px-4 text-xs font-bold text-white transition active:translate-y-px md:min-h-0 md:min-w-0" onClick={() => { cerrarCaja(); setModal(null); notify({ titulo: 'Caja cerrada', texto: 'El turno se registró en la auditoría.' }) }}>Cerrar caja</button>
           </div>
         </Modal>
