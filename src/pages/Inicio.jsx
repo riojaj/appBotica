@@ -12,7 +12,11 @@ import WeeklyChart from '../components/WeeklyChart'
 export default function Inicio() {
   const { state } = useStore()
   const nav = useNavigate()
-  const { caja, products, sessionSales, user } = state
+  const caja = state.caja || {}
+  const products = Array.isArray(state.products) ? state.products : []
+  const sessionSales = Number.isFinite(Number(state.sessionSales)) ? Number(state.sessionSales) : 0
+  const user = state.user || {}
+  const userFirstName = user.primero || user.nombre || ''
 
   const criticos = products.filter((p) => stockLevel(p) === 'critico').length
   const ticket = caja.ventas ? caja.ventasTotal / caja.ventas : 0
@@ -21,29 +25,31 @@ export default function Inicio() {
 
   return (
     <>
-      <PageHead eyebrow={fecha} title={`${greeting()}, ${user.primero}`} sub="Aquí tienes el resumen de tu botica hoy.">
-        <button className="btn btn-primary" onClick={() => nav('/nueva-venta')}><Plus size={14} /> Nueva venta</button>
+      <PageHead eyebrow={fecha} title={`${greeting()}, ${userFirstName}`} sub="Aquí tienes el resumen de tu botica hoy.">
+        <button className="inline-flex h-10 min-h-[44px] min-w-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent bg-primary px-4 text-xs font-bold text-white shadow-[0_6px_14px_rgba(37,99,255,0.28)] transition hover:bg-primary-dark active:translate-y-px md:min-h-0 md:w-auto md:min-w-0" onClick={() => nav('/nueva-venta')}><Plus size={14} aria-hidden="true" /> Nueva venta</button>
       </PageHead>
 
-      <div className="dashboard">
-        <div className="col-main">
-          <div className="stats">
-            <StatCard icon={DollarSign} tone="green" label="VENTAS DEL DÍA" value={money(caja.ventasTotal)} sub={`${sessionSales} nuevas en esta sesión`} />
-            <StatCard icon={FileText} tone="blue" label="N° DE VENTAS" value={caja.ventas} sub={`Ticket prom. ${money(ticket)}`} />
-            <StatCard icon={AlertTriangle} tone="yellow" label="STOCK CRÍTICO" value={criticos} sub="Productos con stock crítico" />
-            <StatCard icon={BarChart3} tone="purple" label="GANANCIA DEL DÍA" value={money(caja.ganancia)} sub={`Margen ${margen}%`} subClass="green-text" />
+      <div className="grid grid-cols-12 items-start gap-6">
+        <div className="col-span-12 flex min-w-0 flex-col gap-6 xl:col-span-8">
+          <div className="grid grid-cols-12 gap-4">
+            <div className="col-span-12 sm:col-span-6"><StatCard icon={DollarSign} tone="green" label="VENTAS DEL DÍA" value={money(caja.ventasTotal)} sub={`${sessionSales} nuevas en esta sesión`} /></div>
+            <div className="col-span-12 sm:col-span-6"><StatCard icon={FileText} tone="blue" label="N° DE VENTAS" value={caja.ventas} sub={`Ticket prom. ${money(ticket)}`} /></div>
+            <div className="col-span-12 sm:col-span-6"><StatCard icon={AlertTriangle} tone="yellow" label="STOCK CRÍTICO" value={criticos} sub="Productos con stock crítico" /></div>
+            <div className="col-span-12 sm:col-span-6"><StatCard icon={BarChart3} tone="purple" label="GANANCIA DEL DÍA" value={money(caja.ganancia)} sub={`Margen ${margen}%`} subClass="text-success" /></div>
           </div>
 
-          <div className="quick-row">
-            <QuickAction icon={ShoppingCart} title="Nueva venta" sub="Registra una venta" onClick={() => nav('/nueva-venta')} />
-            <QuickAction icon={Package} title="Ver inventario" sub="Consulta el stock" onClick={() => nav('/inventario')} />
-            <QuickAction icon={FileText} title="Generar reporte" sub="Revisa tus resultados" onClick={() => nav('/reportes')} />
+          <div className="grid grid-cols-12 gap-4">
+            <div className="col-span-12 md:col-span-4"><QuickAction icon={ShoppingCart} title="Nueva venta" sub="Registra una venta" onClick={() => nav('/nueva-venta')} /></div>
+            <div className="col-span-12 md:col-span-4"><QuickAction icon={Package} title="Ver inventario" sub="Consulta el stock" onClick={() => nav('/inventario')} /></div>
+            <div className="col-span-12 md:col-span-4"><QuickAction icon={FileText} title="Generar reporte" sub="Revisa tus resultados" onClick={() => nav('/reportes')} /></div>
           </div>
 
           <RecentSales />
           <WeeklyChart />
         </div>
-        <AlertsPanel />
+        <div className="col-span-12 xl:col-span-4">
+          <AlertsPanel />
+        </div>
       </div>
     </>
   )

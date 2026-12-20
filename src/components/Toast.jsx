@@ -14,13 +14,13 @@ export default function Toast() {
   if (!toast) return null
   const Icon = toast.tipo === 'ok' ? Check : AlertTriangle
   return (
-    <div className="toast" role="status">
-      <span className={`toast-ico ${toast.tipo}`}><Icon size={14} /></span>
-      <div>
-        <strong>{toast.titulo}</strong>
-        {toast.texto && <p>{toast.texto}</p>}
+    <div className="fixed inset-x-4 bottom-24 z-[200] flex max-w-sm animate-pop items-center gap-4 rounded-2xl border border-line bg-white p-4 shadow-[0_12px_32px_rgba(15,23,42,0.18)] sm:inset-x-auto sm:right-6 md:right-6 md:bottom-6 print:hidden" role="status">
+      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${toast.tipo === 'ok' ? 'bg-[#dff5e7] text-success' : 'bg-[#fff0cf] text-[#92400e]'}`}><Icon size={14} aria-hidden="true" /></span>
+      <div className="min-w-0 flex-1">
+        <strong className="block text-[13px]">{toast.titulo}</strong>
+        {toast.texto && <p className="text-xs text-muted">{toast.texto}</p>}
       </div>
-      <button className="x-btn plain" onClick={closeToast} aria-label="Cerrar"><X size={14} /></button>
+      <button className="grid h-8 w-8 min-h-[44px] min-w-[44px] shrink-0 place-items-center rounded-lg border-0 bg-transparent text-[#475569] md:min-h-0 md:min-w-0" onClick={closeToast} aria-label="Cerrar notificación"><X size={14} aria-hidden="true" /></button>
     </div>
   )
 }

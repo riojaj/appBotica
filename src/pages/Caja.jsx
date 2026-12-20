@@ -7,6 +7,11 @@ import PageHead from '../components/PageHead'
 import Modal from '../components/Modal'
 import Field from '../components/Field'
 
+const inputCls = 'h-10 min-h-[44px] min-w-[44px] w-full rounded-lg border border-line bg-white px-4 text-[13px] transition placeholder:text-placeholder focus:border-primary md:min-h-0 md:min-w-0'
+const selectCls = `${inputCls} pr-8`
+const btnPrimary = 'inline-flex h-10 min-h-[44px] min-w-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent bg-primary px-4 text-xs font-bold text-white shadow-[0_6px_14px_rgba(37,99,255,0.28)] transition hover:bg-primary-dark active:translate-y-px disabled:opacity-50 md:min-h-0 md:min-w-0'
+const btnGhost = 'inline-flex h-10 min-h-[44px] min-w-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line bg-white px-4 text-xs font-bold text-ink transition hover:bg-[#f6f8fd] active:translate-y-px disabled:opacity-50 md:min-h-0 md:min-w-0'
+
 function MovimientoModal({ onClose }) {
   const { movimiento, notify } = useStore()
   const [f, setF] = useState({ tipo: 'Ingreso', metodo: 'Efectivo', monto: '' })
@@ -21,13 +26,13 @@ function MovimientoModal({ onClose }) {
   }
   return (
     <Modal title="Nuevo movimiento" subtitle="Registra un ingreso o egreso manual de caja." onClose={onClose} width={400}>
-      <form onSubmit={guardar} className="stack">
-        <Field label="Tipo"><select className="input" value={f.tipo} onChange={set('tipo')}><option>Ingreso</option><option>Egreso</option></select></Field>
-        <Field label="Método"><select className="input" value={f.metodo} onChange={set('metodo')}>{METODOS.map((m) => <option key={m}>{m}</option>)}</select></Field>
-        <Field label="Monto"><input className="input" type="number" min="0" step="0.10" placeholder="S/ 0.00" autoFocus value={f.monto} onChange={set('monto')} /></Field>
-        <div className="modal-actions">
-          <button type="button" className="btn btn-ghost" onClick={onClose}>Cancelar</button>
-          <button className="btn btn-primary">Guardar</button>
+      <form onSubmit={guardar} className="flex flex-col gap-4">
+        <Field label="Tipo"><select className={selectCls} value={f.tipo} onChange={set('tipo')}><option>Ingreso</option><option>Egreso</option></select></Field>
+        <Field label="Método"><select className={selectCls} value={f.metodo} onChange={set('metodo')}>{METODOS.map((m) => <option key={m}>{m}</option>)}</select></Field>
+        <Field label="Monto"><input className={inputCls} type="number" min="0" step="0.10" placeholder="S/ 0.00" autoFocus value={f.monto} onChange={set('monto')} /></Field>
+        <div className="mt-4 flex justify-end gap-4 border-t border-line pt-4">
+          <button type="button" className={btnGhost} onClick={onClose}>Cancelar</button>
+          <button className={btnPrimary}>Guardar</button>
         </div>
       </form>
     </Modal>
@@ -54,46 +59,46 @@ export default function Caja() {
   return (
     <>
       <PageHead eyebrow="OPERACIONES" title="Caja" sub="Administra la apertura, movimientos y cierre del día.">
-        <span className={`badge-caja ${caja.abierta ? '' : 'closed'}`}><i /> {caja.abierta ? `CAJA ABIERTA DESDE ${caja.desde}` : 'CAJA CERRADA'}</span>
+        <span className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[10px] font-bold tracking-[0.04em] ${caja.abierta ? 'border-[#c9ecd6] bg-[#e8f7ee] text-success' : 'border-[#f9cccc] bg-[#fdecec] text-red-700'}`}><i aria-hidden="true" className="h-2 w-2 rounded-full bg-current" /> {caja.abierta ? `CAJA ABIERTA DESDE ${caja.desde}` : 'CAJA CERRADA'}</span>
       </PageHead>
 
-      <div className="caja-grid">
-        <section className="card">
-          <small className="eyebrow">RESUMEN DE TURNO</small>
+      <div className="grid grid-cols-12 items-start gap-6">
+        <section className="col-span-12 rounded-2xl border border-line bg-white p-4 shadow-card md:p-6 lg:col-span-6">
+          <small className="text-[10px] font-bold tracking-[0.08em] text-primary">RESUMEN DE TURNO</small>
           {caja.abierta ? (
             <>
-              <h3 className="big">Caja en operación</h3>
-              <small className="muted">Turno mañana · Responsable: <span className="blue-cell">{user.nombre}</span></small>
-              <div className="saldo">
-                <small>SALDO ESPERADO</small>
-                <strong>{moneyC(saldo(caja))}</strong>
+              <h3 className="my-2 text-xl font-semibold">Caja en operación</h3>
+              <small className="text-muted">Turno mañana · Responsable: <span className="text-primary">{user.nombre}</span></small>
+              <div className="my-4 rounded-xl bg-page p-4">
+                <small className="text-[9px] font-bold tracking-[0.08em] text-muted">SALDO ESPERADO</small>
+                <strong className="text-[28px] tracking-[-0.02em]">{moneyC(saldo(caja))}</strong>
               </div>
-              <div className="mini-stats">
-                <div><small>Ventas</small><strong>{caja.ventas}</strong></div>
-                <div><small>Ingresos</small><strong>{moneyC(ingresos)}</strong></div>
-                <div><small>Inicial</small><strong>{moneyC(caja.inicial)}</strong></div>
+              <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div className="rounded-lg border border-line px-4 py-2"><small className="text-[9px] text-muted">Ventas</small><strong className="text-xs">{caja.ventas}</strong></div>
+                <div className="rounded-lg border border-line px-4 py-2"><small className="text-[9px] text-muted">Ingresos</small><strong className="text-xs">{moneyC(ingresos)}</strong></div>
+                <div className="rounded-lg border border-line px-4 py-2"><small className="text-[9px] text-muted">Inicial</small><strong className="text-xs">{moneyC(caja.inicial)}</strong></div>
               </div>
-              <button className="btn btn-danger-soft full" onClick={() => setModal('cerrar')}>Cerrar caja</button>
+              <button className="inline-flex h-10 min-h-[44px] min-w-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[#fbd0d0] bg-[#fff1f1] px-4 text-xs font-bold text-red-700 transition active:translate-y-px md:min-h-0 md:min-w-0" onClick={() => setModal('cerrar')}>Cerrar caja</button>
             </>
           ) : (
-            <form onSubmit={abrir} className="stack">
-              <h3 className="big">Caja cerrada</h3>
-              <small className="muted">Ingresa el monto inicial para abrir un nuevo turno.</small>
-              <Field label="Monto inicial"><input className="input" type="number" min="0" step="0.10" value={inicial} onChange={(e) => setInicial(e.target.value)} /></Field>
-              <button className="btn btn-primary full lg">Abrir caja</button>
+            <form onSubmit={abrir} className="mt-4 flex flex-col gap-4">
+              <h3 className="text-xl font-semibold">Caja cerrada</h3>
+              <small className="text-muted">Ingresa el monto inicial para abrir un nuevo turno.</small>
+              <Field label="Monto inicial"><input className={inputCls} type="number" min="0" step="0.10" value={inicial} onChange={(e) => setInicial(e.target.value)} /></Field>
+              <button className="inline-flex h-12 min-h-[44px] min-w-[44px] w-full items-center justify-center gap-2 rounded-lg border border-transparent bg-primary px-6 text-[13px] font-bold text-white shadow-[0_6px_14px_rgba(37,99,255,0.28)] transition hover:bg-primary-dark active:translate-y-px">Abrir caja</button>
             </form>
           )}
         </section>
 
-        <section className="card">
-          <div className="card-head">
-            <div><h3 className="big">Movimientos del día</h3><small className="muted">Resumen por método de pago</small></div>
-            <button className="btn btn-ghost" disabled={!caja.abierta} onClick={() => setModal('mov')}><Plus size={14} /> Movimiento</button>
+        <section className="col-span-12 rounded-2xl border border-line bg-white p-4 shadow-card md:p-6 lg:col-span-6">
+          <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div><h3 className="text-xl font-semibold">Movimientos del día</h3><small className="text-muted">Resumen por método de pago</small></div>
+            <button className={btnGhost} disabled={!caja.abierta} onClick={() => setModal('mov')}><Plus size={14} aria-hidden="true" /> Movimiento</button>
           </div>
           {METODOS.map((m) => (
-            <div className="bar-row" key={m}>
-              <div className="row-between"><strong>{m}</strong><strong>{moneyC(caja.porMetodo[m])}</strong></div>
-              <div className="bar"><i style={{ width: `${(caja.porMetodo[m] / mayor) * 100}%` }} /></div>
+            <div className="mt-4 text-xs first:mt-0" key={m}>
+              <div className="flex items-center justify-between gap-4"><strong>{m}</strong><strong>{moneyC(caja.porMetodo[m])}</strong></div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-line-soft"><i className="block h-full rounded-full bg-gradient-to-r from-[#4d8bff] to-primary transition-[width] duration-500" style={{ width: `${(caja.porMetodo[m] / mayor) * 100}%` }} /></div>
             </div>
           ))}
         </section>
@@ -102,10 +107,10 @@ export default function Caja() {
       {modal === 'mov' && <MovimientoModal onClose={() => setModal(null)} />}
       {modal === 'cerrar' && (
         <Modal title="¿Cerrar la caja?" subtitle="No podrás registrar ventas hasta abrir un nuevo turno." onClose={() => setModal(null)} width={400}>
-          <div className="saldo"><small>SALDO ESPERADO</small><strong>{moneyC(saldo(caja))}</strong></div>
-          <div className="modal-actions">
-            <button className="btn btn-ghost" onClick={() => setModal(null)}>Cancelar</button>
-            <button className="btn btn-danger" onClick={() => { cerrarCaja(); setModal(null); notify({ titulo: 'Caja cerrada', texto: 'El turno se registró en la auditoría.' }) }}>Cerrar caja</button>
+          <div className="rounded-xl bg-page p-4"><small className="text-[9px] font-bold tracking-[0.08em] text-muted">SALDO ESPERADO</small><strong className="text-[28px] tracking-[-0.02em]">{moneyC(saldo(caja))}</strong></div>
+          <div className="mt-4 flex flex-col gap-4 border-t border-line pt-4 sm:flex-row sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
+            <button className={btnGhost} onClick={() => setModal(null)}>Cancelar</button>
+            <button className="inline-flex h-10 min-h-[44px] min-w-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent bg-red-600 px-4 text-xs font-bold text-white transition active:translate-y-px md:min-h-0 md:min-w-0" onClick={() => { cerrarCaja(); setModal(null); notify({ titulo: 'Caja cerrada', texto: 'El turno se registró en la auditoría.' }) }}>Cerrar caja</button>
           </div>
         </Modal>
       )}

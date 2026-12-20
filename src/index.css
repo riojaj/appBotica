@@ -1,30 +1,53 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import "tailwindcss";
 
-:root {
-  --sidebar: #0f2358;
-  --primary: #2563ff;
-  --primary-dark: #1d4ed8;
-  --bg: #f3f6fc;
-  --card: #ffffff;
-  --border: #e6eaf2;
-  --text: #0f172a;
-  --muted: #64748b;
-  --danger: #ef4444;
-  --success: #16a34a;
-  --warning: #f59e0b;
-  --radius: 14px;
-  --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 16px rgba(15, 23, 42, .04);
+@theme {
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --color-sidebar: #0f2358;
+  --color-sidebar-dark: #0c1d4d;
+  --color-primary: #2563ff;
+  --color-primary-dark: #1d4ed8;
+  --color-page: #f3f6fc;
+  --color-line: #e6eaf2;
+  --color-line-soft: #eef1f6;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+  --color-danger: #ef4444;
+  --color-success: #16a34a;
+  --color-warning: #f59e0b;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 16px rgba(15, 23, 42, .04);
+  --animate-pop: pop .18s ease-out;
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html, body, #root { min-height: 100%; }
-body {
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  font-size: 14px;
-  -webkit-font-smoothing: antialiased;
+@layer base {
+  html, body, #root {
+    @apply min-h-full;
+  }
+
+  body {
+    @apply bg-page font-sans text-[14px] text-ink antialiased;
+  }
+
+  small {
+    @apply block text-[11px];
+  }
+
+  button:not(:disabled) {
+    @apply cursor-pointer;
+  }
+
+  button:disabled {
+    @apply cursor-not-allowed;
+  }
 }
-button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
-button { cursor: pointer; }
-a { text-decoration: none; color: inherit; }
