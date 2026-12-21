@@ -650,7 +650,7 @@ export default function Ajustes() {
               </div>
               <button className={btnPrimary} onClick={() => setNuevoUsuario(true)}><UserPlus size={14} aria-hidden="true" /> Nuevo usuario</button>
             </div>
-            <div className="overflow-x-auto">
+            <div className="table-scroll">
               <table className="w-full border-collapse text-xs [&_tbody_tr:last-child_td]:border-b-0">
                 <thead>
                   <tr>

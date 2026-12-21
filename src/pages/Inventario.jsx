@@ -253,7 +253,7 @@ export default function Inventario() {
             <button className={btnGhost} onClick={exportar}><ClipboardList size={14} aria-hidden="true" /> Exportar</button>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="table-scroll">
             <table className="w-full border-collapse text-xs [&_tbody_tr:last-child_td]:border-b-0">
               <thead><tr><th className={thCls}>PRODUCTO</th><th className={thCls}>PRESENTACIÓN · MARCA</th><th className={thCls}>STOCK</th><th className={thCls}>LOTES</th><th className={thCls}>PRÓX. VENC.</th><th className={thCls}>ESTADO</th><th className={thCls} /></tr></thead>
               <tbody>
@@ -282,7 +282,7 @@ export default function Inventario() {
             <div><h3 className="text-base font-semibold">Proveedores</h3><small className="text-muted">Directorio de abastecimiento</small></div>
             <button className={btnGhost} onClick={() => setModal('proveedor')}><Plus size={14} /> Agregar proveedor</button>
           </div>
-          <div className="overflow-x-auto">
+          <div className="table-scroll">
             <table className="w-full border-collapse text-xs [&_tbody_tr:last-child_td]:border-b-0">
               <thead><tr><th className={thCls}>PROVEEDOR</th><th className={thCls}>DOCUMENTO</th><th className={thCls}>CONTACTO</th><th className={thCls}>CATÁLOGO</th><th className={thCls}>ESTADO</th></tr></thead>
               <tbody>
@@ -309,7 +309,7 @@ export default function Inventario() {
               {faltantesPendientes} pendiente{faltantesPendientes !== 1 ? 's' : ''}
             </span>
           </div>
-          <div className="overflow-x-auto">
+          <div className="table-scroll">
             <table className="w-full border-collapse text-xs [&_tbody_tr:last-child_td]:border-b-0">
               <thead><tr><th className={thCls}>PRODUCTO</th><th className={thCls}>FECHA</th><th className={thCls}>REGISTRADO POR</th><th className={thCls}>ESTADO</th><th className={thCls}>ACCIÓN</th></tr></thead>
               <tbody>

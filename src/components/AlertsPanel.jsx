@@ -25,7 +25,7 @@ export default function AlertsPanel() {
   const visibles = alerts.filter((a) => filtro === 'todas' || nivelAlerta(a, state.products) === filtro)
 
   return (
-    <aside className="rounded-2xl border border-line bg-white p-4 shadow-card md:p-6">
+    <aside className="alerts-panel panel-pad rounded-2xl border border-line bg-white shadow-card">
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
           <h3 className="text-base font-semibold">Alertas</h3>

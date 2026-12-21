@@ -99,7 +99,7 @@ export default function Clientes() {
           </div>
           <button className={btnGhost} onClick={exportar}><ClipboardList size={14} /> Exportar</button>
         </div>
-        <div className="overflow-x-auto">
+        <div className="table-scroll">
           <table className="w-full border-collapse text-xs [&_tbody_tr:last-child_td]:border-b-0">
             <thead><tr><th className="whitespace-nowrap bg-[#f7f9fc] px-4 py-2 text-left text-[9px] font-bold tracking-[0.08em] text-muted">CLIENTE</th><th className="whitespace-nowrap bg-[#f7f9fc] px-4 py-2 text-left text-[9px] font-bold tracking-[0.08em] text-muted">DOCUMENTO</th><th className="whitespace-nowrap bg-[#f7f9fc] px-4 py-2 text-left text-[9px] font-bold tracking-[0.08em] text-muted">TELÉFONO</th><th className="whitespace-nowrap bg-[#f7f9fc] px-4 py-2 text-left text-[9px] font-bold tracking-[0.08em] text-muted">HISTORIAL</th><th className="whitespace-nowrap bg-[#f7f9fc] px-4 py-2 text-left text-[9px] font-bold tracking-[0.08em] text-muted">TOTAL COMPRADO</th></tr></thead>
             <tbody>

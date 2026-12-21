@@ -26,7 +26,7 @@ export default function Topbar({ menuOpen, onMenu }) {
     : 'Caja cerrada'
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-line bg-white px-4 sm:gap-4 md:px-6 lg:px-8 print:hidden">
+    <header className="app-topbar sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-line bg-white sm:gap-4 print:hidden">
       <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
         <button type="button" className="grid min-h-[44px] min-w-[44px] shrink-0 place-items-center rounded-lg border border-line bg-white text-muted md:hidden" onClick={onMenu} aria-label="Abrir menú" aria-expanded={menuOpen} aria-controls="sidebar">
           <Menu size={20} aria-hidden="true" />

@@ -35,7 +35,7 @@ export default function Layout() {
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar menuOpen={sidebarOpen} onMenu={() => setSidebarOpen(true)} />
-        <main className="w-full max-w-[1400px] flex-1 p-4 md:p-6 lg:p-8 print:max-w-none print:p-0">
+        <main className="app-main print:p-0">
           <Outlet />
         </main>
       </div>

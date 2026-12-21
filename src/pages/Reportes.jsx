@@ -127,7 +127,7 @@ export default function Reportes() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="table-scroll">
           {tipo === 'sanitario' ? (
             <table className="w-full border-collapse text-xs [&_tbody_tr:last-child_td]:border-b-0">
               <thead><tr><th className="whitespace-nowrap bg-[#f7f9fc] px-4 py-2 text-left text-[9px] font-bold tracking-[0.08em] text-muted">CÓDIGO</th><th className="whitespace-nowrap bg-[#f7f9fc] px-4 py-2 text-left text-[9px] font-bold tracking-[0.08em] text-muted">PRODUCTO</th><th className="whitespace-nowrap bg-[#f7f9fc] px-4 py-2 text-left text-[9px] font-bold tracking-[0.08em] text-muted">LOTE</th><th className="whitespace-nowrap bg-[#f7f9fc] px-4 py-2 text-left text-[9px] font-bold tracking-[0.08em] text-muted">VENCIMIENTO</th><th className="whitespace-nowrap bg-[#f7f9fc] px-4 py-2 text-left text-[9px] font-bold tracking-[0.08em] text-muted">CANTIDAD</th></tr></thead>

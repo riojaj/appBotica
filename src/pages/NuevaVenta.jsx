@@ -254,8 +254,8 @@ export default function NuevaVenta() {
         <div className="mb-6 rounded-xl border border-[#fde2a7] bg-[#fff4de] p-4 text-xs font-semibold text-[#92400e]">La caja está cerrada. Abre la caja en el módulo Caja para registrar ventas.</div>
       )}
 
-      <div className="grid grid-cols-12 items-start gap-6">
-        <div className="col-span-12 min-w-0 xl:col-span-8">
+      <div className="sale-layout">
+        <div className="min-w-0">
           <div className="mb-4 flex flex-col gap-4 sm:flex-row">
             <div className="flex h-10 min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-white px-4 text-muted focus-within:border-primary md:min-h-0">
               <Search size={15} aria-hidden="true" />
@@ -279,9 +279,9 @@ export default function NuevaVenta() {
             <button className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-[10px] font-bold text-primary md:min-h-0 md:min-w-0" onClick={() => setSoloDisp((s) => !s)}>{soloDisp ? 'Solo disponibles' : 'Todos los productos'}</button>
           </div>
 
-          <div className="flex flex-col gap-4">
+          <div className="product-list">
             {lista.map((p) => (
-              <div className="flex flex-col items-start gap-4 rounded-2xl border border-line bg-white p-4 shadow-card sm:flex-row sm:items-center" key={p.id}>
+              <div className="card-pad flex flex-col items-start gap-4 rounded-2xl border border-line bg-white shadow-card sm:flex-row sm:items-center" key={p.id}>
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#e8f0ff] text-primary"><Package size={18} aria-hidden="true" /></span>
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <strong className="text-[13px]">{p.nombre}</strong>
@@ -311,7 +311,7 @@ export default function NuevaVenta() {
           </div>
         </div>
 
-        <aside className="col-span-12 rounded-2xl border border-line bg-white shadow-card md:overflow-hidden xl:sticky xl:top-20 xl:col-span-4">
+        <aside className="sale-cart rounded-2xl border border-line bg-white shadow-card">
           <div className="flex items-center gap-4 border-b border-line-soft px-4 py-4 text-primary md:px-6">
             <ShoppingCart size={16} />
             <div className="flex-1 text-ink">

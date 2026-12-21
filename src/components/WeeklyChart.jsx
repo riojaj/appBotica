@@ -10,7 +10,7 @@ export default function WeeklyChart() {
   const data = weekly.map((v, i) => ({ dia: DIAS[i], ventas: Number(v) || 0 }))
 
   return (
-    <section className="rounded-2xl border border-line bg-white p-4 shadow-card md:p-6">
+    <section className="panel-pad rounded-2xl border border-line bg-white shadow-card">
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
           <h3 className="text-base font-semibold">Rendimiento semanal</h3>
