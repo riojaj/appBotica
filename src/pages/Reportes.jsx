@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { ClipboardList, DollarSign, ChevronRight, ChevronDown, FileText, Plus } from 'lucide-react'
+import { Navigate, NavLink, useMatch, useNavigate } from 'react-router-dom'
+import { ClipboardList, DollarSign, ChevronRight, ChevronDown, FileText, Plus, Lock } from 'lucide-react'
 import { useStore } from '../store/StoreContext'
 import { METODOS } from '../data/seed'
 import { fmtDate, moneyC } from '../utils/format'
+import { mensaje } from '../utils/messages'
 import PageHead from '../components/PageHead'
 import Modal from '../components/Modal'
 import Field from '../components/Field'
@@ -14,13 +16,18 @@ const btnPrimary = 'inline-flex h-10 min-h-[44px] min-w-[44px] items-center just
 const btnGhost = 'inline-flex h-10 min-h-[44px] min-w-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line bg-white px-4 text-xs font-bold text-ink transition hover:bg-[#f6f8fd] active:translate-y-px disabled:opacity-50 md:min-h-0 md:min-w-0'
 
 function ProgramarModal({ onClose }) {
-  const { log, notify } = useStore()
+  const { log, notify, state } = useStore()
+  const prefs = state.user?.prefs
   const [f, setF] = useState({ reporte: 'Informe sanitario mensual', frecuencia: 'Mensual', correo: '' })
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const guardar = (e) => {
     e.preventDefault()
     log('Reporte programado', f.reporte, f.frecuencia)
-    notify({ titulo: 'Reporte programado', texto: `${f.reporte} · ${f.frecuencia.toLowerCase()}` })
+    notify({
+      tipo: 'ok',
+      evento: 'exito',
+      ...mensaje('exito', { titulo: 'Reporte programado', texto: `${f.reporte} · ${f.frecuencia.toLowerCase()}` }, prefs),
+    })
     onClose()
   }
   return (
@@ -47,11 +54,35 @@ function ProgramarModal({ onClose }) {
 }
 
 export default function Reportes() {
-  const { state, sound } = useStore()
-  const [tipo, setTipo] = useState('sanitario')
+  const { state } = useStore()
+  const nav = useNavigate()
+  const reporteMatch = useMatch('/reportes/:tipo')
+  const tipo = reporteMatch?.params?.tipo
   const [mes, setMes] = useState(`${MESES[new Date().getMonth()]} ${new Date().getFullYear()}`)
   const [open, setOpen] = useState(false)
   const { caja, products } = state
+  const tipoCls = ({ isActive }) => `flex min-h-[44px] min-w-[44px] items-center gap-4 rounded-2xl border bg-white p-4 text-left shadow-card transition hover:border-primary md:min-h-0 md:min-w-0 md:p-6 ${isActive ? 'border-primary ring-1 ring-primary' : 'border-line'}`
+
+  if (tipo !== 'sanitario' && tipo !== 'cierre') {
+    return <Navigate to="/reportes/sanitario" replace />
+  }
+
+  if (state.user?.verReportes !== true) {
+    return (
+      <>
+        <PageHead eyebrow="ANÁLISIS" title="Reportes" sub="Información reservada para el administrador." />
+        <section className="rounded-2xl border border-line bg-white p-6 shadow-card">
+          <div className="flex flex-col items-center justify-center gap-3 py-8 text-center">
+            <span className="grid h-12 w-12 place-items-center rounded-xl bg-[#f1f4f9] text-[#475569]"><Lock size={20} aria-hidden="true" /></span>
+            <strong className="text-base font-semibold">Reportes y ganancias</strong>
+            <p className="text-xs text-muted">Esta información está disponible para el administrador</p>
+            <button className={btnGhost} onClick={() => nav('/')}>Volver al inicio</button>
+          </div>
+        </section>
+      </>
+    )
+  }
+
   const totalMetodos = Object.values(caja.porMetodo).reduce((a, b) => a + b, 0)
 
   const opciones = []
@@ -63,20 +94,20 @@ export default function Reportes() {
   return (
     <>
       <PageHead eyebrow="ANÁLISIS" title="Reportes" sub="Consulta información clave para tomar mejores decisiones.">
-        <button className={btnPrimary} onClick={() => { setOpen(true); sound('open') }}><Plus size={14} /> Programar reporte</button>
+        <button className={btnPrimary} onClick={() => setOpen(true)}><Plus size={14} /> Programar reporte</button>
       </PageHead>
 
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 print:hidden">
-        <button className={`flex min-h-[44px] min-w-[44px] items-center gap-4 rounded-2xl border bg-white p-4 text-left shadow-card transition md:min-h-0 md:min-w-0 md:p-6 ${tipo === 'sanitario' ? 'border-primary ring-1 ring-primary' : 'border-line'}`} onClick={() => setTipo('sanitario')} aria-pressed={tipo === 'sanitario'}>
+        <NavLink to="/reportes/sanitario" className={tipoCls}>
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#e8f0ff] text-primary"><ClipboardList size={16} aria-hidden="true" /></span>
           <div><strong className="block text-xs">Informe sanitario mensual</strong><small className="text-muted">Productos, códigos, lotes y fechas.</small></div>
           <ChevronRight size={16} className="ml-auto text-muted" aria-hidden="true" />
-        </button>
-        <button className={`flex min-h-[44px] min-w-[44px] items-center gap-4 rounded-2xl border bg-white p-4 text-left shadow-card transition md:min-h-0 md:min-w-0 md:p-6 ${tipo === 'cierre' ? 'border-primary ring-1 ring-primary' : 'border-line'}`} onClick={() => setTipo('cierre')} aria-pressed={tipo === 'cierre'}>
+        </NavLink>
+        <NavLink to="/reportes/cierre" className={tipoCls}>
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#e5f7ec] text-success"><DollarSign size={16} aria-hidden="true" /></span>
           <div><strong className="block text-xs">Cierre por método de pago</strong><small className="text-muted">Efectivo, Yape, Plin y tarjeta.</small></div>
           <ChevronRight size={16} className="ml-auto text-muted" aria-hidden="true" />
-        </button>
+        </NavLink>
       </div>
 
       <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card print:border-0 print:shadow-none">

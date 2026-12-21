@@ -1,4 +1,11 @@
-export const DEMO = { email: 'admin@boticasalud.pe', pass: 'admin123' }
+import { crearPrefs } from '../utils/sound'
+
+export const DEMO_USERS = [
+  { id: 1, email: 'admin@boticasalud.pe', pass: 'admin123' },
+  { id: 2, email: 'vendedor@boticasalud.pe', pass: 'vendedor123' },
+]
+
+export const DEMO = DEMO_USERS[0]
 
 export const CATEGORIAS = ['Analgésicos', 'Antibióticos', 'Antialérgicos', 'Gastroprotectores', 'Pediátricos', 'Otros']
 export const METODOS = ['Efectivo', 'Yape', 'Plin', 'Tarjeta']
@@ -11,10 +18,41 @@ const P = (id, nombre, presentacion, fabricante, stock, lotes, venc, min, precio
 export const initialState = {
   auth: false,
   remember: true,
-  user: { nombre: 'Rildo C.', primero: 'Rildo', rol: 'Administrador' },
+  user: {
+    id: 1,
+    nombre: 'Rildo C.',
+    primero: 'Rildo',
+    rol: 'Administrador',
+    email: 'admin@boticasalud.pe',
+    verReportes: true,
+    avisoInicialVisto: false,
+    prefs: crearPrefs(),
+  },
   users: [
-    { id: 1, nombre: 'Rildo C.', rol: 'Administrador', estado: 'Activo' },
-    { id: 2, nombre: 'Vendedora 1', rol: 'Vendedor', estado: 'Activo' },
+    {
+      id: 1,
+      nombre: 'Rildo C.',
+      primero: 'Rildo',
+      rol: 'Administrador',
+      email: 'admin@boticasalud.pe',
+      pass: 'admin123',
+      verReportes: true,
+      estado: 'Activo',
+      avisoInicialVisto: false,
+      prefs: crearPrefs(),
+    },
+    {
+      id: 2,
+      nombre: 'Vendedora 1',
+      primero: 'Vendedora',
+      rol: 'Vendedor',
+      email: 'vendedor@boticasalud.pe',
+      pass: 'vendedor123',
+      verReportes: false,
+      estado: 'Activo',
+      avisoInicialVisto: false,
+      prefs: crearPrefs(),
+    },
   ],
   products: [
     P(1, 'Paracetamol 500 mg', 'Caja x 100', 'MK', 48, 3, '2026-10-21', 20, 9.0, 'DIG-0045', 'L-2231', 'Analgésicos'),
@@ -51,12 +89,15 @@ export const initialState = {
   sessionSales: 0,
   alerts: [
     { id: 1, tipo: 'critico', productoId: 4, producto: 'Amoxicilina 500 mg', detalle: '6 unidades disponibles' },
-    { id: 2, tipo: 'vencimiento', productoId: 1, producto: 'Paracetamol 500 mg', detalle: 'Lote L-2231 · 21/10/2026' },
     { id: 3, tipo: 'bajo', productoId: 3, producto: 'Loratadina 10 mg', detalle: '8 unidades disponibles' },
   ],
+  faltantes: [],
+  cart: [],
+  notifications: [],
   caja: {
     abierta: true,
     desde: '08:02',
+    responsable: 'Rildo C.',
     inicial: 100,
     ventas: 37,
     ventasTotal: 1248.5,
@@ -71,10 +112,13 @@ export const initialState = {
     { id: 4, fecha: 'Ayer, 18:42', usuario: 'Rildo C.', accion: 'Cierre de caja', detalle: 'Turno tarde', valor: 'S/ 1,248.50' },
   ],
   settings: {
-    aviso: true,
-    minutos: 2,
-    visual: true,
-    sonido: true,
-    negocio: { nombre: 'Botica Salud', ruc: '20512345678', direccion: 'Av. Principal 123', igv: 18 },
+    negocio: {
+      nombre: 'Botica Salud',
+      ruc: '20512345678',
+      direccion: 'Av. Principal 123',
+      igv: 18,
+      metaDiaria: 0,
+      prefsNuevos: crearPrefs(),
+    },
   },
 }

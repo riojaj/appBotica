@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Search, Plus, ClipboardList } from 'lucide-react'
 import { useStore } from '../store/StoreContext'
 import { money, download, toCSV } from '../utils/format'
+import { mensaje } from '../utils/messages'
 import PageHead from '../components/PageHead'
 import Modal from '../components/Modal'
 import Field from '../components/Field'
@@ -14,7 +15,8 @@ const btnPrimary = 'inline-flex h-10 min-h-[44px] min-w-[44px] items-center just
 const btnGhost = 'inline-flex h-10 min-h-[44px] min-w-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line bg-white px-4 text-xs font-bold text-ink transition hover:bg-[#f6f8fd] active:translate-y-px disabled:opacity-50 md:min-h-0 md:min-w-0'
 
 function ClienteModal({ onClose }) {
-  const { addClient, notify } = useStore()
+  const { addClient, notify, state } = useStore()
+  const prefs = state.user?.prefs
   const [f, setF] = useState(VACIO)
   const [err, setErr] = useState({})
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
@@ -27,9 +29,20 @@ function ClienteModal({ onClose }) {
     if (f.tipoDoc === 'RUC' && !/^\d{11}$/.test(f.doc)) er.doc = 'El RUC tiene 11 dígitos.'
     if (f.tipoDoc !== 'DNI' && f.tipoDoc !== 'RUC' && !f.doc.trim()) er.doc = 'Ingresa el documento.'
     setErr(er)
-    if (Object.keys(er).length) return
+    if (Object.keys(er).length) {
+      notify({
+        tipo: 'error',
+        evento: 'error',
+        ...mensaje('error', { titulo: 'Revisa el formulario' }, prefs),
+      })
+      return
+    }
     addClient({ ...f, nombre: f.nombre.trim() })
-    notify({ titulo: 'Cliente guardado', texto: f.nombre })
+    notify({
+      tipo: 'ok',
+      evento: 'exito',
+      ...mensaje('exito', { titulo: 'Cliente guardado', texto: f.nombre }, prefs),
+    })
     onClose()
   }
 
@@ -58,7 +71,7 @@ function ClienteModal({ onClose }) {
 }
 
 export default function Clientes() {
-  const { state, sound } = useStore()
+  const { state } = useStore()
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
 
@@ -76,7 +89,7 @@ export default function Clientes() {
   return (
     <>
       <PageHead eyebrow="DIRECTORIO" title="Clientes" sub="Consulta el historial y los datos de tus clientes.">
-        <button className={btnPrimary} onClick={() => { setOpen(true); sound('open') }}><Plus size={14} /> Nuevo cliente</button>
+        <button className={btnPrimary} onClick={() => setOpen(true)}><Plus size={14} /> Nuevo cliente</button>
       </PageHead>
 
       <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">

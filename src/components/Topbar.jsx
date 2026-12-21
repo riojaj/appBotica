@@ -1,24 +1,29 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, ChevronDown, LogOut, Menu } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ChevronDown, LogOut, Menu, Volume2, VolumeX } from 'lucide-react'
 import { useStore } from '../store/StoreContext'
 import { initials } from '../utils/format'
-
-const TITLES = {
-  '/': 'Inicio', '/nueva-venta': 'Nueva venta', '/inventario': 'Inventario', '/clientes': 'Clientes',
-  '/fabricantes': 'Fabricantes', '/reportes': 'Reportes', '/caja': 'Caja', '/auditoria': 'Auditoría', '/ajustes': 'Ajustes',
-}
+import { stopSpeaking } from '../utils/sound'
+import Breadcrumbs from './Breadcrumbs'
+import NotificationCenter from './NotificationCenter'
 
 export default function Topbar({ menuOpen, onMenu }) {
-  const { state, logout } = useStore()
-  const { pathname } = useLocation()
+  const { state, logout, toggleSonido } = useStore()
   const nav = useNavigate()
   const [open, setOpen] = useState(false)
   const user = state.user || {}
   const caja = state.caja || {}
-  const alerts = Array.isArray(state.alerts) ? state.alerts : []
   const userName = user.nombre || 'Usuario'
   const userRole = user.rol || ''
+  const audioActivo = user.prefs?.sonido?.activado !== false || user.prefs?.voz?.activada !== false
+  const responsableCaja = caja.responsable || user.nombre || ''
+  const silenciarAudio = () => {
+    if (audioActivo) stopSpeaking()
+    toggleSonido()
+  }
+  const estadoCaja = caja.abierta
+    ? `Caja abierta desde ${caja.desde}${responsableCaja ? ` · ${responsableCaja}` : ''}`
+    : 'Caja cerrada'
 
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-line bg-white px-4 sm:gap-4 md:px-6 lg:px-8 print:hidden">
@@ -26,23 +31,27 @@ export default function Topbar({ menuOpen, onMenu }) {
         <button type="button" className="grid min-h-[44px] min-w-[44px] shrink-0 place-items-center rounded-lg border border-line bg-white text-muted md:hidden" onClick={onMenu} aria-label="Abrir menú" aria-expanded={menuOpen} aria-controls="sidebar">
           <Menu size={20} aria-hidden="true" />
         </button>
-        <div className="min-w-0 truncate text-xs text-muted">
-          <span className="hidden sm:inline">Botica Salud <span className="mx-2">›</span> </span>
-          <strong className="text-ink">{TITLES[pathname] || ''}</strong>
-        </div>
+        <Breadcrumbs />
       </div>
 
       <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-        <Link to="/caja" aria-label={caja.abierta ? 'Caja abierta' : 'Caja cerrada'} className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full border px-3 py-2 text-[10px] font-bold tracking-[0.04em] sm:px-4 ${caja.abierta ? 'border-[#c9ecd6] bg-[#e8f7ee] text-success' : 'border-[#f9cccc] bg-[#fdecec] text-red-700'}`}>
+        <Link to="/caja" aria-label={estadoCaja} title={estadoCaja} className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full border px-3 py-2 text-[10px] font-bold tracking-[0.04em] sm:px-4 ${caja.abierta ? 'border-[#c9ecd6] bg-[#e8f7ee] text-success' : 'border-[#f9cccc] bg-[#fdecec] text-red-700'}`}>
           <i aria-hidden="true" className="h-2 w-2 rounded-full bg-current" />
           <span className="sm:hidden">{caja.abierta ? 'Abierta' : 'Cerrada'}</span>
-          <span className="hidden sm:inline">{caja.abierta ? 'CAJA ABIERTA' : 'CAJA CERRADA'}</span>
+          <span className="hidden sm:inline">{estadoCaja}</span>
         </Link>
 
-        <button className="relative grid h-10 w-10 min-h-[44px] min-w-[44px] place-items-center rounded-lg border border-line bg-white text-muted md:min-h-0 md:min-w-0" onClick={() => nav('/')} aria-label={alerts.length > 0 ? `Ver alertas, ${alerts.length} pendientes` : 'Ver alertas'}>
-          <Bell size={18} aria-hidden="true" />
-          {alerts.length > 0 && <i aria-hidden="true" className="absolute -top-2 -right-2 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-2 text-[9px] font-bold not-italic text-white">{alerts.length}</i>}
+        <button
+          type="button"
+          className={`grid h-10 w-10 min-h-[44px] min-w-[44px] place-items-center rounded-lg border bg-white md:min-h-0 md:min-w-0 ${audioActivo ? 'border-line text-primary' : 'border-[#fbd0d0] text-red-600'}`}
+          onClick={silenciarAudio}
+          title={audioActivo ? 'Silenciar sonidos y voz' : 'Activar sonidos y voz'}
+          aria-label={audioActivo ? 'Silenciar sonidos y voz' : 'Activar sonidos y voz'}
+        >
+          {audioActivo ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}
         </button>
+
+        <NotificationCenter />
 
         <div className="relative">
           <button className="flex min-h-[44px] min-w-[44px] items-center gap-2 border-0 bg-transparent text-left text-xs md:min-h-0 md:min-w-0" onClick={() => setOpen((o) => !o)} aria-label={`Menú de ${userName}`} aria-expanded={open} aria-haspopup="menu">

@@ -1,10 +1,13 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Plus, ChevronRight } from 'lucide-react'
+import { Link, useParams } from 'react-router-dom'
+import { ArrowLeft, ChevronRight, Package, Plus } from 'lucide-react'
 import { useStore } from '../store/StoreContext'
+import { fmtDate, money } from '../utils/format'
+import { mensaje } from '../utils/messages'
 import PageHead from '../components/PageHead'
 import Modal from '../components/Modal'
 import Field from '../components/Field'
+import StatusBadge from '../components/StatusBadge'
 
 const TONOS = [
   'bg-[#e8f0ff] text-primary',
@@ -16,14 +19,34 @@ const inputCls = 'h-10 min-h-[44px] min-w-[44px] w-full rounded-lg border border
 const btnPrimary = 'inline-flex h-10 min-h-[44px] min-w-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent bg-primary px-4 text-xs font-bold text-white shadow-[0_6px_14px_rgba(37,99,255,0.28)] transition hover:bg-primary-dark active:translate-y-px disabled:opacity-50 md:min-h-0 md:min-w-0'
 const btnGhost = 'inline-flex h-10 min-h-[44px] min-w-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line bg-white px-4 text-xs font-bold text-ink transition hover:bg-[#f6f8fd] active:translate-y-px disabled:opacity-50 md:min-h-0 md:min-w-0'
 
+const decodeParam = (value) => {
+  if (typeof value !== 'string') return ''
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
 function FabricanteModal({ onClose }) {
-  const { addManufacturer, notify } = useStore()
+  const { addManufacturer, notify, state } = useStore()
+  const prefs = state.user?.prefs
   const [f, setF] = useState({ nombre: '', pais: '' })
   const guardar = (e) => {
     e.preventDefault()
-    if (!f.nombre.trim()) return notify({ tipo: 'warn', titulo: 'Falta el nombre', texto: 'Ingresa el nombre del fabricante.' })
+    if (!f.nombre.trim()) {
+      return notify({
+        tipo: 'error',
+        evento: 'error',
+        ...mensaje('error', { titulo: 'Falta el nombre', texto: 'Ingresa el nombre del fabricante.' }, prefs),
+      })
+    }
     addManufacturer({ nombre: f.nombre.trim(), pais: f.pais.trim() || '—' })
-    notify({ titulo: 'Fabricante agregado', texto: f.nombre })
+    notify({
+      tipo: 'ok',
+      evento: 'exito',
+      ...mensaje('exito', { titulo: 'Fabricante agregado', texto: f.nombre }, prefs),
+    })
     onClose()
   }
   return (
@@ -41,14 +64,72 @@ function FabricanteModal({ onClose }) {
 }
 
 export default function Fabricantes() {
-  const { state, sound } = useStore()
-  const nav = useNavigate()
+  const { state } = useStore()
+  const params = useParams()
+  const nombre = decodeParam(params.nombre)
   const [open, setOpen] = useState(false)
+
+  if (nombre) {
+    const fabricante = state.manufacturers.find((m) => m.nombre === nombre)
+    const productos = state.products.filter((p) => p.fabricante === nombre)
+    return (
+      <>
+        <PageHead
+          eyebrow="CATÁLOGO"
+          title={nombre}
+          sub={fabricante ? `Catálogo de ${nombre} · ${fabricante.pais}` : 'Catálogo del fabricante'}
+        >
+          <Link to="/fabricantes" className={btnGhost}><ArrowLeft size={14} aria-hidden="true" /> Volver a fabricantes</Link>
+        </PageHead>
+
+        <section className="rounded-2xl border border-line bg-white p-4 shadow-card md:p-6">
+          <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
+            <div>
+              <h3 className="text-base font-semibold">Productos de {nombre}</h3>
+              <small className="text-muted">{productos.length} producto{productos.length !== 1 ? 's' : ''} en catálogo</small>
+            </div>
+            {fabricante && <small className="text-muted">Laboratorio · {fabricante.pais}</small>}
+          </div>
+
+          {productos.length === 0 ? (
+            <div className="rounded-xl border border-line bg-[#f8faff] p-6 text-center text-xs text-muted">No hay productos registrados para este fabricante.</div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {productos.map((p) => (
+                <Link
+                  key={p.id}
+                  to={`/inventario/producto/${encodeURIComponent(p.id)}`}
+                  className="flex flex-col gap-3 rounded-xl border border-line p-4 transition hover:border-primary hover:bg-[#f8faff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#e8f0ff] text-primary"><Package size={15} aria-hidden="true" /></span>
+                    <div className="min-w-0">
+                      <strong className="block text-[13px]">{p.nombre}</strong>
+                      <small className="text-muted">{p.presentacion}</small>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <StatusBadge producto={p} />
+                    <strong className="text-xs">{money(p.precio)}</strong>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
+                    <span>Stock: <b className="text-ink">{p.stock} u.</b></span>
+                    <span>Vence: {fmtDate(p.venc)}</span>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-primary">Ver ficha <ChevronRight size={13} aria-hidden="true" /></span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      </>
+    )
+  }
 
   return (
     <>
       <PageHead eyebrow="CATÁLOGO" title="Fabricantes" sub="Gestiona los laboratorios asociados a tus productos.">
-        <button className={btnPrimary} onClick={() => { setOpen(true); sound('open') }}><Plus size={14} /> Nuevo fabricante</button>
+        <button className={btnPrimary} onClick={() => setOpen(true)}><Plus size={14} /> Nuevo fabricante</button>
       </PageHead>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
@@ -58,9 +139,9 @@ export default function Fabricantes() {
             <strong className="mt-2 text-[15px]">{m.nombre}</strong>
             <small className="text-muted">{m.pais}</small>
             <div className="my-4 border-y border-line-soft py-2 text-[11px] text-muted">{m.productos} productos</div>
-            <button className="flex min-h-[44px] w-full min-w-[44px] items-center justify-between gap-2 py-2 text-[11px] font-bold text-primary md:min-h-0 md:min-w-0" onClick={() => nav(`/inventario?fab=${encodeURIComponent(m.nombre)}`)}>
+            <Link to={`/fabricantes/${encodeURIComponent(m.nombre)}`} className="flex min-h-[44px] w-full min-w-[44px] items-center justify-between gap-2 rounded-lg py-2 text-[11px] font-bold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:min-h-0 md:min-w-0">
               Ver catálogo <ChevronRight size={13} aria-hidden="true" />
-            </button>
+            </Link>
           </div>
         ))}
       </div>

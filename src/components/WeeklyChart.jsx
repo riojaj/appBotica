@@ -16,15 +16,15 @@ export default function WeeklyChart() {
           <h3 className="text-base font-semibold">Rendimiento semanal</h3>
           <small className="text-muted">Ventas de los últimos 7 días</small>
         </div>
-        <span className="flex items-center gap-2 text-[10px] text-muted"><i aria-hidden="true" className="h-2 w-2 rounded-full bg-primary" /> Ventas</span>
+        <span className="flex items-center gap-2 text-[10px] text-muted"><i aria-hidden="true" className="h-2 w-2 rounded-full bg-[#7ea6ff]" /> Ventas</span>
       </div>
       <div className="h-52">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data}>
             <defs>
               <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#4d8bff" />
-                <stop offset="100%" stopColor="#2563ff" />
+                <stop offset="0%" stopColor="#a9c6ff" />
+                <stop offset="100%" stopColor="#6f9bff" />
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} stroke="#eef1f6" />

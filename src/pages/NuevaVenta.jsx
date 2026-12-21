@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Search, Package, Plus, Minus, Trash2, ShoppingCart, ChevronRight, ShieldCheck, Banknote, Smartphone, CreditCard, Check, Download, FileText, Sparkles } from 'lucide-react'
+import { Search, Package, Plus, Minus, Trash2, ShoppingCart, ChevronRight, ShieldCheck, Banknote, Smartphone, CreditCard, Check, Download, FileText, Sparkles, ClipboardList } from 'lucide-react'
 import { useStore } from '../store/StoreContext'
 import { METODOS } from '../data/seed'
-import { money, nowHM, r2, download } from '../utils/format'
+import { money, nowHM, r2, download, normalizar } from '../utils/format'
+import { mensaje } from '../utils/messages'
 import PageHead from '../components/PageHead'
 import Modal from '../components/Modal'
 import Stepper from '../components/Stepper'
@@ -14,14 +15,14 @@ const btnPrimary = 'inline-flex h-10 min-h-[44px] min-w-[44px] items-center just
 const btnGhost = 'inline-flex h-10 min-h-[44px] min-w-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line bg-white px-4 text-xs font-bold text-ink transition hover:bg-[#f6f8fd] active:translate-y-px disabled:opacity-50 md:min-h-0 md:min-w-0'
 
 export default function NuevaVenta() {
-  const { state, notify, completeSale, sound } = useStore()
-  const { products, caja, boleta, settings } = state
+  const { state, notify, completeSale, closeToast, addFaltante, setCart } = useStore()
+  const { products, caja, boleta, settings, user, faltantes = [], cart = [] } = state
+  const prefs = user?.prefs
 
   const [q, setQ] = useState('')
-  const [soloDisp, setSoloDisp] = useState(true)
+  const [soloDisp, setSoloDisp] = useState(false)
   const [codigoOpen, setCodigoOpen] = useState(false)
   const [codigo, setCodigo] = useState('')
-  const [cart, setCart] = useState([]) // [{ id, qty }]
   const [paso, setPaso] = useState(0) // 0 productos · 1 cobro · 2 comprobante
   const [metodo, setMetodo] = useState('Efectivo')
   const [recibido, setRecibido] = useState('')
@@ -29,6 +30,7 @@ export default function NuevaVenta() {
   const [recibo, setRecibo] = useState(null)
 
   const numeroBoleta = `B001-${String(boleta).padStart(6, '0')}`
+  const mensajeVenta = mensaje('venta_completada', { nombre: user?.primero }, prefs)
 
   const lines = cart
     .map((c) => ({ ...products.find((p) => p.id === c.id), qty: c.qty }))
@@ -39,60 +41,153 @@ export default function NuevaVenta() {
   const igv = r2(total - base)
 
   const lista = useMemo(() => {
-    const t = q.trim().toLowerCase()
+    const t = normalizar(q)
     return products.filter((p) => {
       if (soloDisp && p.stock <= 0) return false
       if (!t) return true
-      return [p.nombre, p.fabricante, p.codigo, p.barras].some((x) => x.toLowerCase().includes(t))
+      return [p.nombre, p.fabricante, p.codigo, p.barras, p.presentacion, p.categoria].some((x) => normalizar(x).includes(t))
     })
   }, [products, q, soloDisp])
 
-  // Aviso de venta pendiente (configurable en Ajustes)
+  // Aviso de venta pendiente (configurable en Mis avisos)
   useEffect(() => {
-    if (!settings.aviso || cart.length === 0 || paso === 2) return
+    const recordatorio = prefs?.recordatorio
+    if (!recordatorio?.activado || !recordatorio.visual || cart.length === 0 || paso === 2) return
     const t = setTimeout(() => {
-      if (settings.visual) notify({ tipo: 'warn', titulo: 'Tienes una venta sin finalizar...', texto: 'Hay productos en el carrito esperando el cobro.' })
-      else if (settings.sonido) sound('warning')
-    }, settings.minutos * 60000)
+      notify({
+        tipo: 'warn',
+        evento: 'venta_pendiente',
+        ...mensaje('venta_pendiente', {}, prefs),
+      })
+    }, recordatorio.minutos * 60000)
     return () => clearTimeout(t)
-  }, [cart, paso, settings, notify, sound])
+  }, [cart, paso, prefs, notify])
 
   const enCarrito = (id) => cart.find((c) => c.id === id)?.qty || 0
+  const pendienteFaltante = (id) => faltantes.some((f) => String(f.productoId) === String(id) && f.estado === 'Pendiente')
+
+  const buscarCodigo = (texto) => {
+    const t = normalizar(texto)
+    if (!t) return null
+    return products.find((x) => normalizar(x.codigo) === t || normalizar(x.barras) === t) || null
+  }
 
   const agregar = (p) => {
-    if (enCarrito(p.id) >= p.stock) return notify({ tipo: 'warn', titulo: 'Stock insuficiente', texto: `Solo hay ${p.stock} unidades de ${p.nombre}.` })
-    sound('add')
-    setCart((c) => (c.some((x) => x.id === p.id) ? c.map((x) => (x.id === p.id ? { ...x, qty: x.qty + 1 } : x)) : [...c, { id: p.id, qty: 1 }]))
+    if (enCarrito(p.id) >= p.stock) {
+      notify({
+        tipo: 'error',
+        evento: 'error',
+        inmediato: true,
+        ...mensaje('error', {
+          titulo: p.stock <= 0 ? 'Sin stock' : 'Stock insuficiente',
+          texto: p.stock <= 0 ? 'Este producto no tiene stock disponible.' : `Solo hay ${p.stock} unidades de este producto.`,
+        }, prefs),
+      })
+      return false
+    }
+    closeToast()
+    setCart(cart.some((x) => x.id === p.id) ? cart.map((x) => (x.id === p.id ? { ...x, qty: x.qty + 1 } : x)) : [...cart, { id: p.id, qty: 1 }])
+    notify({
+      tipo: 'ok',
+      evento: 'exito',
+      silencio: true,
+      duracion: 1300,
+      titulo: 'Producto agregado',
+      texto: p.nombre,
+    })
+    return true
   }
   const cambiar = (p, delta) => {
     const n = enCarrito(p.id) + delta
-    if (n > p.stock) return notify({ tipo: 'warn', titulo: 'Stock insuficiente', texto: `Solo hay ${p.stock} unidades.` })
+    if (n > p.stock) {
+      notify({
+        tipo: 'error',
+        evento: 'error',
+        inmediato: true,
+        ...mensaje('error', { titulo: 'Stock insuficiente', texto: `Solo hay ${p.stock} unidades de este producto.` }, prefs),
+      })
+      return
+    }
     if (n < 1) return quitar(p.id)
-    sound('tap')
-    setCart((c) => c.map((x) => (x.id === p.id ? { ...x, qty: n } : x)))
+    closeToast()
+    setCart(cart.map((x) => (x.id === p.id ? { ...x, qty: n } : x)))
   }
+
+  const mostrarUndo = (prevCart) => {
+    if (!prevCart.length) return
+    notify({
+      tipo: 'ok',
+      evento: 'quitar_item',
+      variante: 'undo',
+      inmediato: true,
+      duracion: 5000,
+      titulo: 'Producto eliminado',
+      accion: { label: 'DESHACER', onClick: () => setCart(prevCart) },
+    })
+  }
+
   const quitar = (id) => {
-    sound('remove')
-    setCart((c) => c.filter((x) => x.id !== id))
+    const prev = cart
+    if (!prev.some((x) => x.id === id)) return
+    setCart(prev.filter((x) => x.id !== id))
+    mostrarUndo(prev)
+  }
+
+  const vaciar = () => {
+    const prev = cart
+    if (!prev.length) return
+    setCart([])
+    mostrarUndo(prev)
+  }
+
+  const registrarFaltante = (p) => {
+    if (pendienteFaltante(p.id)) return
+    addFaltante(p)
+    notify({
+      tipo: 'ok',
+      evento: 'exito',
+      inmediato: true,
+      ...mensaje('exito', { titulo: 'Faltante registrado', texto: `${p.nombre} se agregó a Faltantes.` }, prefs),
+    })
   }
 
   const porCodigo = (e) => {
     e.preventDefault()
-    const t = codigo.trim().toLowerCase()
-    const p = products.find((x) => x.codigo.toLowerCase() === t || x.barras === t)
-    if (!p) return notify({ tipo: 'warn', titulo: 'Código no encontrado', texto: 'Revisa el código DIGEMID o de barras.' })
-    agregar(p)
-    setCodigo('')
+    const p = buscarCodigo(codigo)
+    if (!p) {
+      return notify({
+        tipo: 'error',
+        evento: 'error',
+        inmediato: true,
+        ...mensaje('error', { titulo: 'Código no encontrado', texto: 'Revisa el código DIGEMID o de barras.' }, prefs),
+      })
+    }
+    if (agregar(p)) setCodigo('')
+  }
+
+  const buscarConEnter = (e) => {
+    if (e.key !== 'Enter') return
+    const p = buscarCodigo(q)
+    if (!p) return
+    e.preventDefault()
+    if (agregar(p)) setQ('')
   }
 
   const cobrar = () => {
-    if (!caja.abierta) return notify({ tipo: 'warn', titulo: 'La caja está cerrada', texto: 'Abre la caja desde el módulo Caja para vender.' })
+    if (!caja.abierta) {
+      return notify({
+        tipo: 'error',
+        evento: 'error',
+        inmediato: true,
+        ...mensaje('error', { titulo: 'La caja está cerrada', texto: 'Abre la caja desde el módulo Caja para vender.' }, prefs),
+      })
+    }
     if (!lines.length) return
+    closeToast()
     setErrorCobro('')
     setRecibido('')
     setMetodo('Efectivo')
     setPaso(1)
-    sound('step')
   }
 
   const confirmar = () => {
@@ -101,7 +196,12 @@ export default function NuevaVenta() {
       rec = parseFloat(recibido)
       if (Number.isNaN(rec) || rec < total) {
         setErrorCobro(`El monto recibido debe ser al menos ${money(total)}.`)
-        sound('error')
+        notify({
+          tipo: 'error',
+          evento: 'error',
+          inmediato: true,
+          ...mensaje('error', { titulo: 'Monto insuficiente', texto: `El monto recibido debe ser al menos ${money(total)}.` }, prefs),
+        })
         return
       }
     }
@@ -109,23 +209,22 @@ export default function NuevaVenta() {
       id: Date.now(), boleta: numeroBoleta, hora: nowHM(), metodo, total, recibido: rec, vuelto: r2(rec - total),
       items: lines.map((l) => ({ id: l.id, nombre: l.nombre, fabricante: l.fabricante, precio: l.precio, qty: l.qty })),
     }
+    closeToast()
     completeSale(venta)
     setRecibo(venta)
     setPaso(2)
   }
 
   const nueva = () => {
-    sound('step')
+    closeToast()
     setCart([]); setRecibo(null); setRecibido(''); setErrorCobro(''); setPaso(0)
   }
 
   const volver = () => {
     setPaso(0)
-    sound('step')
   }
 
   const bajarBoleta = () => {
-    sound('tap')
     const l = recibo
     const txt = [
       `${settings.negocio.nombre} · RUC ${settings.negocio.ruc}`,
@@ -160,9 +259,9 @@ export default function NuevaVenta() {
           <div className="mb-4 flex flex-col gap-4 sm:flex-row">
             <div className="flex h-10 min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-white px-4 text-muted focus-within:border-primary md:min-h-0">
               <Search size={15} aria-hidden="true" />
-              <input className="min-h-[44px] min-w-0 flex-1 border-0 bg-transparent text-[13px] placeholder:text-placeholder md:min-h-0" placeholder="Busca por nombre, marca o código…" aria-label="Buscar productos" value={q} onChange={(e) => setQ(e.target.value)} />
+              <input className="min-h-[44px] min-w-0 flex-1 border-0 bg-transparent text-[13px] placeholder:text-placeholder md:min-h-0" placeholder="Busca por nombre, marca o código…" aria-label="Buscar productos" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={buscarConEnter} />
             </div>
-            <button className={btnGhost} onClick={() => { setCodigoOpen((o) => !o); sound('tap') }}><Package size={14} /> Ingresar código</button>
+            <button className={btnGhost} onClick={() => setCodigoOpen((o) => !o)}><Package size={14} /> Ingresar código</button>
           </div>
 
           {codigoOpen && (
@@ -177,7 +276,7 @@ export default function NuevaVenta() {
               <strong className="text-[13px]">Productos frecuentes</strong>
               <small className="text-muted">{lista.length} productos encontrados</small>
             </div>
-            <button className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-[10px] font-bold text-primary md:min-h-0 md:min-w-0" onClick={() => { setSoloDisp((s) => !s); sound('tap') }}>{soloDisp ? 'Solo disponibles' : 'Mostrar todos'}</button>
+            <button className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-[10px] font-bold text-primary md:min-h-0 md:min-w-0" onClick={() => setSoloDisp((s) => !s)}>{soloDisp ? 'Solo disponibles' : 'Todos los productos'}</button>
           </div>
 
           <div className="flex flex-col gap-4">
@@ -187,14 +286,24 @@ export default function NuevaVenta() {
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <strong className="text-[13px]">{p.nombre}</strong>
                   <small className="text-muted">{p.presentacion} · {p.fabricante}</small>
-                  <StatusBadge producto={p} />
+                  {p.stock <= 0 ? (
+                    <span className="inline-flex h-6 w-fit items-center gap-2 self-start rounded-full bg-[#fde8e8] px-2 text-[10px] font-bold text-danger"><i aria-hidden="true" className="h-2 w-2 rounded-full bg-current" /> Sin stock</span>
+                  ) : (
+                    <StatusBadge producto={p} />
+                  )}
                   <small className="text-xs">Stock: <b>{p.stock} u.</b></small>
                 </div>
                 <div className="flex w-full flex-col items-end gap-4 sm:w-auto">
                   <strong className="text-sm">{money(p.precio)}</strong>
-                  <button className="inline-flex h-8 min-h-[44px] min-w-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line bg-white px-4 text-xs font-bold text-ink transition hover:bg-[#f6f8fd] active:translate-y-px disabled:opacity-50 md:min-h-0 md:min-w-0 md:px-2" disabled={p.stock <= enCarrito(p.id)} onClick={() => agregar(p)}>
-                    <Plus size={13} aria-hidden="true" /> Agregar
-                  </button>
+                  {p.stock <= 0 ? (
+                    <button className="inline-flex h-8 min-h-[44px] min-w-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line bg-white px-4 text-xs font-bold text-ink transition hover:bg-[#f6f8fd] active:translate-y-px disabled:opacity-50 md:min-h-0 md:min-w-0 md:px-2" disabled={pendienteFaltante(p.id)} onClick={() => registrarFaltante(p)}>
+                      <ClipboardList size={13} aria-hidden="true" /> {pendienteFaltante(p.id) ? 'Faltante registrado' : 'Registrar faltante'}
+                    </button>
+                  ) : (
+                    <button className="inline-flex h-8 min-h-[44px] min-w-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line bg-white px-4 text-xs font-bold text-ink transition hover:bg-[#f6f8fd] active:translate-y-px disabled:opacity-50 md:min-h-0 md:min-w-0 md:px-2" disabled={p.stock <= enCarrito(p.id)} onClick={() => agregar(p)}>
+                      <Plus size={13} aria-hidden="true" /> Agregar
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -209,13 +318,13 @@ export default function NuevaVenta() {
               <strong className="block text-[13px]">Venta en curso</strong>
               <small className="text-muted">{unidades} unidad{unidades !== 1 ? 'es' : ''}</small>
             </div>
-            {lines.length > 0 && <button className="ml-auto inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-xs font-bold text-red-600 md:min-h-0 md:min-w-0" onClick={() => { setCart([]); sound('remove') }}>Vaciar</button>}
+            {lines.length > 0 && <button className="ml-auto inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-xs font-bold text-red-600 md:min-h-0 md:min-w-0" onClick={vaciar}>Vaciar</button>}
           </div>
 
           {lines.length === 0 && <div className="flex items-center justify-center gap-2 p-6 text-xs text-muted">Agrega productos para iniciar la venta.</div>}
 
           {lines.map((l) => (
-            <div className="flex flex-col gap-2 border-b border-line-soft px-4 py-4 md:px-6" key={l.id}>
+            <div className="flex animate-pop flex-col gap-2 border-b border-line-soft px-4 py-4 md:px-6" key={l.id}>
               <div className="flex items-center justify-between gap-4">
                 <div className="min-w-0">
                   <strong className="block text-xs">{l.nombre}</strong>
@@ -259,7 +368,7 @@ export default function NuevaVenta() {
             {METODOS.map((m) => {
               const Icon = ICONOS[m]
               return (
-                <button key={m} className={`flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-lg border p-4 text-xs font-semibold md:min-h-0 md:min-w-0 ${metodo === m ? 'border-primary bg-[#f0f5ff] text-primary-dark' : 'border-line bg-white'}`} onClick={() => { setMetodo(m); setErrorCobro(''); sound('tap') }} aria-pressed={metodo === m}>
+                <button key={m} className={`flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-lg border p-4 text-xs font-semibold md:min-h-0 md:min-w-0 ${metodo === m ? 'border-primary bg-[#f0f5ff] text-primary-dark' : 'border-line bg-white'}`} onClick={() => { setMetodo(m); setErrorCobro('') }} aria-pressed={metodo === m}>
                   <Icon size={14} aria-hidden="true" /> <span className="flex-1 text-left">{m}</span> {metodo === m && <Check size={14} className="text-primary-dark" aria-hidden="true" />}
                 </button>
               )
@@ -295,8 +404,8 @@ export default function NuevaVenta() {
           <div className="mb-4 rounded-xl border border-line p-2"><Stepper current={2} /></div>
           <div className="mb-4 rounded-2xl border border-[#c9ecd6] bg-[#eaf8ef] px-4 py-6 text-center text-[#14532d]">
             <span className="relative mx-auto mb-2 grid h-12 w-12 place-items-center rounded-full bg-[#166534] text-white"><Check size={22} /><Sparkles size={12} className="absolute -top-2 -right-2 text-[#22a85a]" /></span>
-            <strong className="text-base">¡Buen trabajo, {state.user.primero}!</strong>
-            <p className="mt-2 text-xs text-[#3f6b50]">La venta quedó registrada y el inventario se actualizó.</p>
+            <strong className="text-base">{mensajeVenta.titulo}</strong>
+            <p className="mt-2 text-xs text-[#3f6b50]">{mensajeVenta.texto}</p>
           </div>
 
           <div className="flex flex-col gap-2 rounded-xl border border-line px-4 py-4 text-xs text-[#475569]">

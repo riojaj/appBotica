@@ -11,7 +11,7 @@
   --color-line: #e6eaf2;
   --color-line-soft: #eef1f6;
   --color-ink: #0f172a;
-  --color-muted: #64748b;
+  --color-muted: #475569;
   --color-danger: #ef4444;
   --color-success: #16a34a;
   --color-warning: #f59e0b;
@@ -27,6 +27,28 @@
       opacity: 1;
       transform: none;
     }
+  }
+}
+
+@keyframes bell-arrival {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(14deg); }
+  30% { transform: rotate(-12deg); }
+  45% { transform: rotate(8deg); }
+  60% { transform: rotate(-6deg); }
+  75% { transform: rotate(2deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bell-arrival {
+    animation: bell-arrival .55s ease-in-out;
+    transform-origin: top center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bell-arrival {
+    animation: none;
   }
 }
 

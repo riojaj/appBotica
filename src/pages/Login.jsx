@@ -2,16 +2,17 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus, ShieldCheck, ChevronRight, Eye, EyeOff } from 'lucide-react'
 import { useStore } from '../store/StoreContext'
-import { DEMO } from '../data/seed'
+import { DEMO_USERS } from '../data/seed'
+import { mensaje } from '../utils/messages'
 
 const inputCls = 'h-10 min-h-[44px] min-w-[44px] w-full rounded-lg border border-line bg-white px-4 text-[13px] transition placeholder:text-placeholder focus:border-primary md:min-h-0 md:min-w-0'
 const btnPrimaryFull = 'inline-flex h-12 min-h-[44px] min-w-[44px] w-full items-center justify-center gap-2 rounded-lg border border-transparent bg-primary px-6 text-[13px] font-bold text-white shadow-[0_6px_14px_rgba(37,99,255,0.28)] transition hover:bg-primary-dark active:translate-y-px disabled:opacity-50'
 
 export default function Login() {
-  const { login, notify, sound } = useStore()
+  const { login, notify, state } = useStore()
   const nav = useNavigate()
-  const [email, setEmail] = useState(DEMO.email)
-  const [pass, setPass] = useState(DEMO.pass)
+  const [email, setEmail] = useState(DEMO_USERS[0].email)
+  const [pass, setPass] = useState(DEMO_USERS[0].pass)
   const [show, setShow] = useState(false)
   const [remember, setRemember] = useState(true)
   const [error, setError] = useState('')
@@ -22,14 +23,25 @@ export default function Login() {
     setError('')
     setLoading(true)
     setTimeout(() => {
-      if (email.trim().toLowerCase() === DEMO.email && pass === DEMO.pass) {
-        login(remember)
-        notify({ tipo: 'ok', titulo: '¡Qué gusto verte, Rildo!', texto: 'Tu panel de trabajo está listo.' })
+      const account = state.users.find(
+        (user) => user.email.toLowerCase() === email.trim().toLowerCase()
+          && user.pass === pass
+          && user.estado !== 'Inactivo'
+      )
+      if (account) {
+        login(account.id, remember)
         nav('/')
       } else {
         setError('Correo o contraseña incorrectos.')
         setLoading(false)
-        sound('error')
+        notify({
+          tipo: 'error',
+          evento: 'error',
+          ...mensaje('error', {
+            titulo: 'No pudimos iniciar sesión',
+            texto: 'Correo o contraseña incorrectos.',
+          }, state.user?.prefs),
+        })
       }
     }, 450)
   }
@@ -71,7 +83,7 @@ export default function Login() {
             <span className="text-[11px] font-bold text-[#334155]">Contraseña</span>
             <div className="relative">
               <input className={`${inputCls} pr-12`} type={show ? 'text' : 'password'} value={pass} onChange={(e) => setPass(e.target.value)} required />
-              <button type="button" className="absolute top-1/2 right-1 grid min-h-[44px] min-w-[44px] -translate-y-1/2 place-items-center border-0 bg-transparent p-2 text-muted md:min-h-0 md:min-w-0" onClick={() => { setShow((s) => !s); sound('tap') }} aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={show}>
+              <button type="button" className="absolute top-1/2 right-1 grid min-h-[44px] min-w-[44px] -translate-y-1/2 place-items-center border-0 bg-transparent p-2 text-muted md:min-h-0 md:min-w-0" onClick={() => setShow((s) => !s)} aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={show}>
                 {show ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
               </button>
             </div>
@@ -79,9 +91,20 @@ export default function Login() {
 
           <div className="flex flex-wrap items-center justify-between gap-4">
             <label className="inline-flex min-h-[44px] items-center gap-2 text-xs font-semibold text-primary">
-              <input className="h-4 w-4 accent-primary" type="checkbox" checked={remember} onChange={(e) => { setRemember(e.target.checked); sound('tap') }} /> Recordarme
+              <input className="h-4 w-4 accent-primary" type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Recordarme
             </label>
-            <button type="button" className="min-h-[44px] min-w-[44px] text-[10px] font-bold text-primary md:min-h-0 md:min-w-0" onClick={() => notify({ tipo: 'warn', titulo: 'Recuperar contraseña', texto: 'Pide a tu administrador que restablezca tu acceso.' })}>
+            <button
+              type="button"
+              className="min-h-[44px] min-w-[44px] text-[10px] font-bold text-primary md:min-h-0 md:min-w-0"
+              onClick={() => notify({
+                tipo: 'warn',
+                evento: 'advertencia',
+                ...mensaje('advertencia', {
+                  titulo: 'Recuperar contraseña',
+                  texto: 'Pide a tu administrador que restablezca tu acceso.',
+                }, state.user?.prefs),
+              })}
+            >
               ¿Olvidaste tu contraseña?
             </button>
           </div>
@@ -92,7 +115,11 @@ export default function Login() {
             {loading ? 'Ingresando…' : <>Ingresar <ChevronRight size={15} /></>}
           </button>
           <p className="flex items-center justify-center gap-2 text-[10px] text-muted"><ShieldCheck size={12} /> Conexión segura y cifrada</p>
-          <p className="text-center text-[11px] text-muted">Demo: {DEMO.email} / {DEMO.pass}</p>
+          <p className="text-center text-[11px] text-muted">
+            Demo: {DEMO_USERS[0].email} / {DEMO_USERS[0].pass}
+            <br />
+            Vendedor: {DEMO_USERS[1].email} / {DEMO_USERS[1].pass}
+          </p>
         </form>
       </section>
     </div>

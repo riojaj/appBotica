@@ -10,11 +10,11 @@ const principal = [
   ['/clientes', 'Clientes', Users],
   ['/fabricantes', 'Fabricantes', Building2],
   ['/reportes', 'Reportes', FileText],
+  ['/ajustes', 'Ajustes', Settings],
 ]
 const admin = [
   ['/caja', 'Caja', Wallet],
   ['/auditoria', 'Auditoría', ShieldCheck],
-  ['/ajustes', 'Ajustes', Settings],
 ]
 
 function Group({ title, items, onClose }) {
@@ -44,6 +44,9 @@ export default function Sidebar({ open, onClose }) {
   const user = state.user || {}
   const userName = user.nombre || 'Usuario'
   const userRole = user.rol || ''
+  const esAdmin = userRole === 'Administrador'
+  const verReportes = user.verReportes === true
+  const menuPrincipal = verReportes ? principal : principal.filter(([to]) => to !== '/reportes')
   return (
     <>
       {open && <div className="fixed inset-0 z-40 bg-[#0f172a]/55 backdrop-blur-sm md:hidden" onClick={onClose} aria-hidden="true" />}
@@ -70,8 +73,8 @@ export default function Sidebar({ open, onClose }) {
         </div>
 
         <nav className="flex-1 overflow-y-auto">
-          <Group title="MENÚ PRINCIPAL" items={principal} onClose={onClose} />
-          <Group title="ADMINISTRACIÓN" items={admin} onClose={onClose} />
+          <Group title="MENÚ PRINCIPAL" items={menuPrincipal} onClose={onClose} />
+          {esAdmin && <Group title="ADMINISTRACIÓN" items={admin} onClose={onClose} />}
         </nav>
 
         <button className="mt-auto flex min-h-[44px] min-w-[44px] w-full items-center justify-start gap-2 rounded-lg px-4 py-2 text-[13px] font-medium text-[#ff9bab] transition-colors hover:bg-white/10 md:justify-center lg:justify-start" onClick={() => { onClose(); logout(); nav('/login') }} aria-label="Cerrar sesión">
